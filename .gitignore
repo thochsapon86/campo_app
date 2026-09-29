@@ -1,0 +1,62 @@
+# ===== Flutter / Dart =====
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+flutter_export_environment.sh
+*.g.dart        # ถ้าใช้ code generation (freezed/json_serializable) และไม่ต้องการ commit ไฟล์ที่ generate ได้เอง — ลบบรรทัดนี้ออกถ้าทีมตกลง commit ไฟล์ gen ไว้ด้วย
+
+# ===== IDE =====
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# ===== Android =====
+android/.gradle/
+android/app/debug/
+android/app/profile/
+android/app/release/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+
+# ===== iOS =====
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/Pods/
+ios/.symlinks/
+ios/Runner.xcworkspace/
+*.mode1v3
+*.mode2v3
+*.pbxuser
+*.perspectivev3
+
+# ===== macOS/Linux/Windows (ถ้ามี build desktop) =====
+macos/Flutter/ephemeral/
+linux/flutter/ephemeral/
+windows/flutter/ephemeral/
+
+# ===== Secrets / Environment (สำคัญที่สุด) =====
+.env
+.env.*
+*.env
+supabase_keys.dart
+lib/core/config/secrets.dart
+
+# ===== Coverage / Test output =====
+coverage/
+test/.test_coverage.dart
+
+# ===== OS junk =====
+.DS_Store
+Thumbs.db
+
+# ===== Supabase CLI (ถ้าใช้ supabase local dev) =====
+supabase/.branches
+supabase/.temp
