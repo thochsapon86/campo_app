@@ -24,9 +24,15 @@ Future<void> main() async {
   // เครื่องหมาย ! คือบอกว่า "มั่นใจว่าค่านี้ไม่ null แน่นอน"
   // ถ้า key ไหนหาไม่เจอใน .env จะ throw error ทันทีตรงนี้ (ตั้งใจให้ error ไว
   // จะได้รู้ปัญหาตั้งแต่เปิดแอป ไม่ใช่ไปพังตอนกดใช้งานฟีเจอร์อื่น)
+  // หมายเหตุ: supabase_flutter เวอร์ชันใหม่เปลี่ยนชื่อพารามิเตอร์จาก
+  // anonKey เป็น publishableKey (anonKey ถูก deprecate แล้ว) แต่ค่าที่ใช้
+  // ยังเป็น key ตัวเดิม คือ anon/public key จาก Project Settings > API
+  // ใน Supabase Dashboard — ไม่ใช่ secret key เด็ดขาด เพราะ key นี้จะถูก
+  // bundle ไปกับตัวแอปที่ส่งให้ผู้ใช้ทุกคน ความปลอดภัยจริงต้องพึ่ง RLS
+  // policy ที่ตั้งไว้ในฝั่งฐานข้อมูลแทน
   await Supabase.initialize(
     url: dotenv.env['SUPABASE_URL']!,
-    anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
+    publishableKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
 
   // เมื่อเชื่อม Supabase สำเร็จแล้วเท่านั้น ถึงจะเริ่มแสดงแอปจริง
