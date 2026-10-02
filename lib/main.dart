@@ -1,6 +1,8 @@
+import 'package:campo/features/auth/auth_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_theme.dart';
 
@@ -26,11 +28,11 @@ Future<void> main() async {
   // จะได้รู้ปัญหาตั้งแต่เปิดแอป ไม่ใช่ไปพังตอนกดใช้งานฟีเจอร์อื่น)
   await Supabase.initialize(
     url: dotenv.env['SUPABASE_URL']!,
-    anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
+    publishableKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
 
   // เมื่อเชื่อม Supabase สำเร็จแล้วเท่านั้น ถึงจะเริ่มแสดงแอปจริง
-  runApp(const CampoApp());
+  runApp(const ProviderScope(child: CampoApp()));
 }
 
 // Widget รากของแอปทั้งหมด กำหนดธีม สี และหน้าแรกที่จะแสดง
@@ -50,7 +52,7 @@ class CampoApp extends StatelessWidget {
       themeMode: ThemeMode.system,
       // หน้าแรกที่เปิดมาเจอ — ตอนนี้ใช้หน้าทดสอบ connection ไปก่อน
       // พอมีหน้า Login จริงแล้วค่อยเปลี่ยน home: เป็นหน้า Login
-      home: const _ConnectionCheckScreen(),
+      home: const AuthGate(),
     );
   }
 }
@@ -62,6 +64,7 @@ class CampoApp extends StatelessWidget {
 // เป็น non-nullable เสมอ — ถ้า initialize ไม่สำเร็จ โค้ดจะ throw error
 // ตั้งแต่ตอน await Supabase.initialize() ใน main() แล้ว ไม่มีทางมาถึงหน้านี้
 // ได้เลยถ้าเชื่อมต่อไม่สำเร็จจริงๆ จึงต้องทดสอบด้วยการยิง query จริงแทน)
+// ignore: unused_element
 class _ConnectionCheckScreen extends StatelessWidget {
   const _ConnectionCheckScreen();
 
