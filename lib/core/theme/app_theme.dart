@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Campo — Color Design Tokens
 /// แปลงมาจาก CSS custom properties ชุดเดียวกับที่ใช้ใน wireframe/mockup
@@ -33,22 +34,22 @@ class AppTheme {
   AppTheme._();
 
   static ThemeData get light => _buildTheme(
-        brightness: Brightness.light,
-        bg: AppColors.bgLight,
-        surface: AppColors.surfaceLight,
-        border: AppColors.borderLight,
-        text: AppColors.textLight,
-        muted: AppColors.mutedLight,
-      );
+    brightness: Brightness.light,
+    bg: AppColors.bgLight,
+    surface: AppColors.surfaceLight,
+    border: AppColors.borderLight,
+    text: AppColors.textLight,
+    muted: AppColors.mutedLight,
+  );
 
   static ThemeData get dark => _buildTheme(
-        brightness: Brightness.dark,
-        bg: AppColors.bgDark,
-        surface: AppColors.surfaceDark,
-        border: AppColors.borderDark,
-        text: AppColors.textDark,
-        muted: AppColors.mutedDark,
-      );
+    brightness: Brightness.dark,
+    bg: AppColors.bgDark,
+    surface: AppColors.surfaceDark,
+    border: AppColors.borderDark,
+    text: AppColors.textDark,
+    muted: AppColors.mutedDark,
+  );
 
   static ThemeData _buildTheme({
     required Brightness brightness,
@@ -81,7 +82,8 @@ class AppTheme {
         foregroundColor: text,
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: TextStyle(
+        // ใช้ฟอนต์ Kanit กับหัวข้อบน AppBar ให้ดูหนาชัด เป็นจุดเด่นของหน้า
+        titleTextStyle: GoogleFonts.kanit(
           color: text,
           fontSize: 18,
           fontWeight: FontWeight.bold,
@@ -89,21 +91,22 @@ class AppTheme {
       ),
       // --- ปุ่มหลัก: btn-primary / :hover -> primaryDark ---
       elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.primary.withOpacity(0.5),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ).copyWith(
-          overlayColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.pressed)
-                ? AppColors.primaryDark.withOpacity(0.2)
-                : null,
-          ),
-        ),
+        style:
+            ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: AppColors.primary.withOpacity(0.5),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ).copyWith(
+              overlayColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.pressed)
+                    ? AppColors.primaryDark.withOpacity(0.2)
+                    : null,
+              ),
+            ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
@@ -123,8 +126,10 @@ class AppTheme {
         filled: true,
         fillColor: surface,
         hintStyle: TextStyle(color: muted),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: border),
@@ -165,11 +170,18 @@ class AppTheme {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
-      textTheme: TextTheme(
-        bodyLarge: TextStyle(color: text),
-        bodyMedium: TextStyle(color: text),
-        bodySmall: TextStyle(color: muted),
-        labelSmall: TextStyle(color: muted),
+      // GoogleFonts.kanitTextTheme ครอบฟอนต์ Kanit ทับทุกสไตล์ข้อความ
+      // (headline, title, body, label ฯลฯ) ในครั้งเดียว โดยยังคงสี/ขนาด
+      // ที่กำหนดไว้ในแต่ละ TextStyle เดิมไว้ครบ ไม่ต้องเขียนซ้ำทีละสไตล์
+      textTheme: GoogleFonts.kanitTextTheme(
+        TextTheme(
+          bodyLarge: TextStyle(color: text),
+          bodyMedium: TextStyle(color: text),
+          bodySmall: TextStyle(color: muted),
+          labelSmall: TextStyle(color: muted),
+          titleLarge: TextStyle(color: text, fontWeight: FontWeight.bold),
+          titleMedium: TextStyle(color: text, fontWeight: FontWeight.w600),
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: text,
