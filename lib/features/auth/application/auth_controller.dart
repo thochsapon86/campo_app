@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'auth_repository.dart';
+import '../data/auth_repository.dart';
 
 /// Provider ให้ทุกหน้าจอเรียกใช้ AuthRepository ตัวเดียวกัน (instance เดียว)
 /// ไม่ต้องสร้าง AuthRepository() ซ้ำในแต่ละหน้าจอ

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'auth_controller.dart';
+import '../application/auth_controller.dart';
 
 /// Formatter ใส่ขีดอัตโนมัติให้ตรงรูปแบบรหัสนักศึกษาของ รมทธ.
 /// เช่น "116710903023-2" (12 หลัก + ขีด + เลขตรวจสอบ 1 หลัก)
