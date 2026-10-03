@@ -95,7 +95,7 @@ class AppTheme {
             ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
-              disabledBackgroundColor: AppColors.primary.withOpacity(0.5),
+              disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.5),
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -103,7 +103,7 @@ class AppTheme {
             ).copyWith(
               overlayColor: WidgetStateProperty.resolveWith(
                 (states) => states.contains(WidgetState.pressed)
-                    ? AppColors.primaryDark.withOpacity(0.2)
+                    ? AppColors.primaryDark.withValues(alpha: 0.2)
                     : null,
               ),
             ),

@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'auth_controller.dart';
+import '../application/auth_controller.dart';
 import 'register_screen.dart';
 
 /// หน้าเข้าสู่ระบบ ตาม mockup_login.png / mockup_login_locked.png
