@@ -1,9 +1,11 @@
 // วางไฟล์นี้ที่: lib/features/feed/presentation/feed_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../post/application/post_providers.dart';
 import '../../post/data/post_model.dart';
+import '../../post/presentation/comments_sheet.dart';
 
 /// หน้าฟีดหลัก แสดงโพสต์ทั้งหมดที่ไม่ได้อยู่ในกลุ่มวิชา เรียงใหม่สุดก่อน
 ///
@@ -18,6 +20,11 @@ class FeedScreen extends ConsumerWidget {
     // AsyncValue ครอบคลุมทั้ง 3 สถานะ (loading/data/error) ให้ในตัวเดียว
     // ไม่ต้องเก็บ isLoading/errorMessage เองแบบที่ทำใน AuthController
     final feedAsync = ref.watch(feedProvider);
+
+    // ดึง id ของผู้ใช้ที่ login อยู่ตอนนี้ไว้เทียบกับ authorId ของแต่ละ
+    // โพสต์ เพื่อตัดสินใจว่าจะโชว์ปุ่มแก้ไข/ลบให้โพสต์นั้นไหม (โชว์ได้
+    // เฉพาะโพสต์ของตัวเองเท่านั้น)
+    final currentUserId = Supabase.instance.client.auth.currentUser?.id;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Campo')),
@@ -47,7 +54,10 @@ class FeedScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               itemCount: posts.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) => _PostCard(post: posts[index]),
+              itemBuilder: (context, index) => _PostCard(
+                post: posts[index],
+                isOwner: posts[index].authorId == currentUserId,
+              ),
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -89,11 +99,12 @@ class FeedScreen extends ConsumerWidget {
 
 /// การ์ดแสดงโพสต์ 1 โพสต์ในฟีด
 /// (ปุ่ม like/comment ตอนนี้ยังเป็นแค่ UI เฉยๆ ยังไม่ผูกกับ Supabase จริง
-/// จะทำในรอบถัดไป)
-class _PostCard extends StatelessWidget {
-  const _PostCard({required this.post});
+/// จะทำในรอบถัดไป — รอบนี้เพิ่มแค่เมนูแก้ไข/ลบสำหรับโพสต์ของตัวเอง)
+class _PostCard extends ConsumerWidget {
+  const _PostCard({required this.post, required this.isOwner});
 
   final Post post;
+  final bool isOwner;
 
   /// แปลงเวลาเป็นข้อความแบบอ่านง่าย เช่น "5 นาทีที่แล้ว", "2 ชม.", "3 วัน"
   /// แทนการโชว์ timestamp เต็มรูปแบบที่อ่านยากและไม่เป็นธรรมชาติ
@@ -105,8 +116,127 @@ class _PostCard extends StatelessWidget {
     return '${diff.inDays} วัน';
   }
 
+  /// เปิด dialog แก้ไขข้อความโพสต์ มี TextField เติมข้อความเดิมไว้ให้แล้ว
+  Future<void> _editPost(BuildContext context, WidgetRef ref) async {
+    final controller = TextEditingController(text: post.content ?? '');
+
+    final newContent = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('แก้ไขโพสต์'),
+        content: TextField(
+          controller: controller,
+          maxLines: 5,
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('ยกเลิก'),
+          ),
+          ElevatedButton(
+            // ส่งข้อความที่พิมพ์กลับออกไปตอนกดบันทึก (trim ตัดช่องว่างหัว
+            // ท้ายออกก่อน เหมือนกับตอนสร้างโพสต์ใหม่)
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: const Text('บันทึก'),
+          ),
+        ],
+      ),
+    );
+
+    // คืนค่า null ตอนกดยกเลิก หรือข้อความว่างเปล่าหลัง trim ไม่ต้องทำอะไรต่อ
+    if (newContent == null || newContent.isEmpty) return;
+
+    try {
+      await ref
+          .read(postRepositoryProvider)
+          .updatePost(postId: post.id, content: newContent);
+      ref.invalidate(feedProvider);
+    } catch (e) {
+      // เช็ค context.mounted ก่อนใช้ ScaffoldMessenger หลัง await เสมอ
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('แก้ไขโพสต์ไม่สำเร็จ กรุณาลองใหม่')),
+        );
+      }
+    }
+  }
+
+  /// กด/ยกเลิก like แล้วสั่งโหลดฟีดใหม่เพื่อให้ตัวเลข like_count และ
+  /// สถานะหัวใจอัปเดตตรงกับฐานข้อมูลจริงเสมอ (ไม่ทำ optimistic update
+  /// ในรอบนี้ เพื่อความง่ายและลดโอกาสที่ตัวเลขจะไม่ตรงกับ Supabase จริง)
+  Future<void> _toggleLike(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref
+          .read(postRepositoryProvider)
+          .toggleLike(postId: post.id, currentlyLiked: post.isLiked);
+      ref.invalidate(feedProvider);
+    } catch (e) {
+      // DEBUG ชั่วคราว: โชว์ error.toString() ตรงๆ เพื่อหาสาเหตุที่กด
+      // like โพสต์คนอื่นไม่ได้ — ลบกลับเป็นข้อความทั่วไปก่อนส่งงานจริง
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('กด Like ไม่สำเร็จ: $e')));
+      }
+    }
+  }
+
+  /// เปิด bottom sheet แสดงคอมเมนต์ของโพสต์นี้
+  /// isScrollControlled: true จำเป็นมาก ไม่งั้น sheet จะถูกจำกัดความสูง
+  /// ไว้แค่ประมาณครึ่งจอโดยปริยาย ไม่สามารถขยายผ่าน DraggableScrollableSheet
+  /// ไปได้เกินนั้น
+  void _openComments(BuildContext context, WidgetRef ref) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => CommentsSheet(postId: post.id),
+    ).then((_) {
+      // เผื่อกรณีพิเศษที่ comment_count ยังไม่ตรง (เช่น sheet ถูกปิดกลาง
+      // ทางระหว่างรอ request ส่ง comment) สั่ง refresh ฟีดอีกรอบตอนปิด
+      // sheet เพื่อความชัวร์ ไม่ต้องพึ่งแค่ invalidate ข้างในเพียงจุดเดียว
+      ref.invalidate(feedProvider);
+    });
+  }
+
+  /// ถามยืนยันก่อนลบเสมอ เพราะการลบโพสต์กู้คืนไม่ได้
+  Future<void> _deletePost(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('ลบโพสต์นี้?'),
+        content: const Text('ลบแล้วไม่สามารถกู้คืนได้'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('ยกเลิก'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('ลบ'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(postRepositoryProvider).deletePost(post.id);
+      ref.invalidate(feedProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ลบโพสต์ไม่สำเร็จ กรุณาลองใหม่')),
+        );
+      }
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -142,6 +272,22 @@ class _PostCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                // เมนู ⋮ โชว์เฉพาะโพสต์ของตัวเองเท่านั้น (isOwner มาจาก
+                // feed_screen.dart ที่เทียบ post.authorId กับ user ปัจจุบัน)
+                if (isOwner)
+                  PopupMenuButton<String>(
+                    onSelected: (value) {
+                      if (value == 'edit') {
+                        _editPost(context, ref);
+                      } else if (value == 'delete') {
+                        _deletePost(context, ref);
+                      }
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'edit', child: Text('แก้ไข')),
+                      PopupMenuItem(value: 'delete', child: Text('ลบ')),
+                    ],
+                  ),
               ],
             ),
             const SizedBox(height: 12),
@@ -150,17 +296,50 @@ class _PostCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(
-                  Icons.favorite_border,
-                  size: 18,
-                  color: Theme.of(context).colorScheme.primary,
+                // ใช้ InkWell ครอบทั้งไอคอน+ตัวเลข ให้พื้นที่กดใหญ่พอ
+                // (กดแค่ไอคอนอย่างเดียวจะเล็กเกินไปสำหรับนิ้วบนมือถือ)
+                InkWell(
+                  onTap: () => _toggleLike(context, ref),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          // หัวใจทึบสีแดงถ้า like ไว้แล้ว / กลวงถ้ายัง
+                          post.isLiked ? Icons.favorite : Icons.favorite_border,
+                          size: 18,
+                          color: post.isLiked
+                              ? Colors.red
+                              : Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text('${post.likeCount}'),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 4),
-                Text('${post.likeCount}'),
-                const SizedBox(width: 20),
-                const Icon(Icons.mode_comment_outlined, size: 18),
-                const SizedBox(width: 4),
-                Text('${post.commentCount}'),
+                const SizedBox(width: 12),
+                InkWell(
+                  onTap: () => _openComments(context, ref),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.mode_comment_outlined, size: 18),
+                        const SizedBox(width: 4),
+                        Text('${post.commentCount}'),
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
           ],
