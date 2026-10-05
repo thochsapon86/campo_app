@@ -14,6 +14,10 @@ class Post {
   final int likeCount;
   final int commentCount;
   final DateTime createdAt;
+  // true ถ้าผู้ใช้ที่ login อยู่ตอนนี้เคยกด like โพสต์นี้ไว้แล้ว
+  // ไม่ได้มาจากคอลัมน์ไหนในตาราง posts โดยตรง แต่คำนวณเพิ่มใน
+  // PostRepository หลังเทียบกับตาราง reactions อีกที (ดูที่ fetchFeed())
+  final bool isLiked;
 
   const Post({
     required this.id,
@@ -26,7 +30,26 @@ class Post {
     required this.likeCount,
     required this.commentCount,
     required this.createdAt,
+    this.isLiked = false,
   });
+
+  /// สร้าง Post ใหม่จากของเดิม เปลี่ยนแค่ isLiked — ใช้ตอน PostRepository
+  /// คำนวณเสร็จแล้วว่าโพสต์นี้ user กด like ไว้หรือเปล่า
+  Post copyWith({bool? isLiked}) {
+    return Post(
+      id: id,
+      authorId: authorId,
+      authorDisplayName: authorDisplayName,
+      groupId: groupId,
+      type: type,
+      content: content,
+      mediaUrls: mediaUrls,
+      likeCount: likeCount,
+      commentCount: commentCount,
+      createdAt: createdAt,
+      isLiked: isLiked ?? this.isLiked,
+    );
+  }
 
   /// แปลง Map ที่ได้จาก Supabase (1 แถวของตาราง posts ที่ join profiles มาด้วย)
   /// ให้เป็น Post object
