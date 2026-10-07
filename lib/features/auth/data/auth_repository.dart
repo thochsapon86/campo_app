@@ -51,6 +51,7 @@ class AuthRepository {
     // ค่อยเพิ่ม dropdown เลือก role ในฟอร์มสมัครทีหลังได้
     await _client.from('profiles').insert({
       'id': user.id,
+      'email': email,
       'username': studentCode,
       'display_name': displayName,
       'faculty': faculty,

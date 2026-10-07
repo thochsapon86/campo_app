@@ -117,7 +117,7 @@ class AuthController extends StateNotifier<AuthFormState> {
       await _repository.signIn(email: email, password: password);
       // login สำเร็จ: รีเซ็ตทุกอย่างกลับเป็นค่าเริ่มต้น
       state = const AuthFormState();
-    } on AuthException catch (e) {
+    } on AuthException {
       final attempts = state.failedAttempts + 1;
       if (attempts >= kMaxFailedAttempts) {
         // ผิดครบตามจำนวนที่กำหนด -> ล็อกตามระยะเวลาที่ตั้งไว้
@@ -132,7 +132,7 @@ class AuthController extends StateNotifier<AuthFormState> {
         state = state.copyWith(
           isLoading: false,
           failedAttempts: attempts,
-          errorMessage: e.message,
+          errorMessage: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
         );
       }
     } catch (e) {
