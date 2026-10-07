@@ -1,6 +1,7 @@
 // วางไฟล์นี้ที่: lib/features/post/presentation/comments_sheet.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../application/post_providers.dart';
 import '../data/comment_model.dart';
@@ -44,7 +45,9 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
   /// สั่งโหลด comment ใหม่ แล้ว setState เพื่อให้ FutureBuilder รู้ว่ามี
   /// Future ใหม่ให้รอ (คนละตัวกับของเดิม ถึงจะ trigger rebuild จริง)
   Future<void> _refreshComments() async {
-    setState(() => _commentsFuture = _loadComments());
+    setState(() {
+      _commentsFuture = _loadComments();
+    });
   }
 
   Future<void> _send() async {
@@ -70,6 +73,89 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
       }
     } finally {
       if (mounted) setState(() => _isSending = false);
+    }
+  }
+
+  /// เปิด dialog แก้ไขคอมเมนต์ มี TextField เติมข้อความเดิมไว้ให้แล้ว
+  /// (รูปแบบเดียวกับ _editPost ใน feed_screen.dart)
+  Future<void> _editComment(Comment comment) async {
+    final controller = TextEditingController(text: comment.content);
+
+    final newContent = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('แก้ไขคอมเมนต์'),
+        content: TextField(
+          controller: controller,
+          maxLines: 3,
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('ยกเลิก'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: const Text('บันทึก'),
+          ),
+        ],
+      ),
+    );
+
+    if (newContent == null || newContent.isEmpty) return;
+
+    try {
+      await ref
+          .read(postRepositoryProvider)
+          .updateComment(commentId: comment.id, content: newContent);
+      await _refreshComments();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('แก้ไขคอมเมนต์ไม่สำเร็จ กรุณาลองใหม่')),
+        );
+      }
+    }
+  }
+
+  /// ถามยืนยันก่อนลบเสมอ เพราะการลบคอมเมนต์กู้คืนไม่ได้
+  Future<void> _deleteComment(Comment comment) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('ลบคอมเมนต์นี้?'),
+        content: const Text('ลบแล้วไม่สามารถกู้คืนได้'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('ยกเลิก'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('ลบ'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(postRepositoryProvider).deleteComment(comment.id);
+      await _refreshComments();
+      // comment_count ใต้โพสต์ในฟีดต้องลดลงด้วย เลยต้อง invalidate feedProvider
+      // เหมือนตอนเพิ่มคอมเมนต์ใหม่
+      ref.invalidate(feedProvider);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ลบคอมเมนต์ไม่สำเร็จ กรุณาลองใหม่')),
+        );
+      }
     }
   }
 
@@ -131,12 +217,15 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                         child: Text('ยังไม่มีคอมเมนต์ เป็นคนแรกเลย!'),
                       );
                     }
+                    final currentUserId =
+                        Supabase.instance.client.auth.currentUser?.id;
                     return ListView.builder(
                       controller: scrollController,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       itemCount: comments.length,
                       itemBuilder: (context, index) {
                         final comment = comments[index];
+                        final isOwner = comment.authorId == currentUserId;
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 16),
                           child: Row(
@@ -180,6 +269,30 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                                   ],
                                 ),
                               ),
+                              // เมนู ⋮ โชว์เฉพาะคอมเมนต์ของตัวเอง
+                              // (รูปแบบเดียวกับที่ทำไว้ใน feed_screen.dart
+                              // สำหรับโพสต์)
+                              if (isOwner)
+                                PopupMenuButton<String>(
+                                  iconSize: 18,
+                                  onSelected: (value) {
+                                    if (value == 'edit') {
+                                      _editComment(comment);
+                                    } else if (value == 'delete') {
+                                      _deleteComment(comment);
+                                    }
+                                  },
+                                  itemBuilder: (context) => const [
+                                    PopupMenuItem(
+                                      value: 'edit',
+                                      child: Text('แก้ไข'),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'delete',
+                                      child: Text('ลบ'),
+                                    ),
+                                  ],
+                                ),
                             ],
                           ),
                         );

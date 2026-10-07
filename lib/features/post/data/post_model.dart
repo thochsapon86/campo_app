@@ -14,10 +14,11 @@ class Post {
   final int likeCount;
   final int commentCount;
   final DateTime createdAt;
-  // true ถ้าผู้ใช้ที่ login อยู่ตอนนี้เคยกด like โพสต์นี้ไว้แล้ว
+  // reaction ที่ผู้ใช้คนนี้เคยกดไว้กับโพสต์นี้ (เช่น 'like', 'love',
+  // 'haha', 'wow', 'sad', 'angry', 'dislike') หรือ null ถ้ายังไม่เคยกด
   // ไม่ได้มาจากคอลัมน์ไหนในตาราง posts โดยตรง แต่คำนวณเพิ่มใน
   // PostRepository หลังเทียบกับตาราง reactions อีกที (ดูที่ fetchFeed())
-  final bool isLiked;
+  final String? myReaction;
 
   const Post({
     required this.id,
@@ -30,12 +31,12 @@ class Post {
     required this.likeCount,
     required this.commentCount,
     required this.createdAt,
-    this.isLiked = false,
+    this.myReaction,
   });
 
-  /// สร้าง Post ใหม่จากของเดิม เปลี่ยนแค่ isLiked — ใช้ตอน PostRepository
-  /// คำนวณเสร็จแล้วว่าโพสต์นี้ user กด like ไว้หรือเปล่า
-  Post copyWith({bool? isLiked}) {
+  /// สร้าง Post ใหม่จากของเดิม เปลี่ยนแค่ myReaction — ใช้ตอน PostRepository
+  /// คำนวณเสร็จแล้วว่าโพสต์นี้ user กด reaction อะไรไว้ (หรือยังไม่ได้กด)
+  Post copyWith({String? myReaction}) {
     return Post(
       id: id,
       authorId: authorId,
@@ -47,7 +48,7 @@ class Post {
       likeCount: likeCount,
       commentCount: commentCount,
       createdAt: createdAt,
-      isLiked: isLiked ?? this.isLiked,
+      myReaction: myReaction,
     );
   }
 

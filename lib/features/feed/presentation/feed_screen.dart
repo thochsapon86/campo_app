@@ -7,6 +7,18 @@ import '../../post/application/post_providers.dart';
 import '../../post/data/post_model.dart';
 import '../../post/presentation/comments_sheet.dart';
 
+/// แปลงชนิด reaction (ตรงกับ reaction_type enum ใน schema) เป็น emoji
+/// ที่ใช้แสดงผล เรียงตามลำดับที่จะโชว์ในแผงเลือก reaction ตอนกดค้าง
+const Map<String, String> kReactionEmojis = {
+  'like': '👍',
+  'love': '❤️',
+  'haha': '😆',
+  'wow': '😮',
+  'sad': '😢',
+  'angry': '😡',
+  'dislike': '👎',
+};
+
 /// หน้าฟีดหลัก แสดงโพสต์ทั้งหมดที่ไม่ได้อยู่ในกลุ่มวิชา เรียงใหม่สุดก่อน
 ///
 /// ปุ่ม "+" สำหรับสร้างโพสต์ย้ายไปอยู่ที่ main_shell.dart แทนแล้ว (ฝังอยู่
@@ -162,21 +174,82 @@ class _PostCard extends ConsumerWidget {
     }
   }
 
-  /// กด/ยกเลิก like แล้วสั่งโหลดฟีดใหม่เพื่อให้ตัวเลข like_count และ
-  /// สถานะหัวใจอัปเดตตรงกับฐานข้อมูลจริงเสมอ (ไม่ทำ optimistic update
-  /// ในรอบนี้ เพื่อความง่ายและลดโอกาสที่ตัวเลขจะไม่ตรงกับ Supabase จริง)
-  Future<void> _toggleLike(BuildContext context, WidgetRef ref) async {
+  /// แตะสั้นๆ = ปุ่มลัด: ยังไม่เคยกด -> ตั้งเป็น 'like' / เคยกดอยู่แล้ว
+  /// (ไม่ว่าจะเป็น reaction ไหนก็ตาม) -> เอาออกทั้งหมด
+  /// เหมือนแอป social ทั่วไปที่แตะเดียวคือ toggle on/off อย่างเร็ว
+  /// ส่วนกดค้างจะเปิดแผงเลือก reaction ชนิดอื่นแทน (ดู _showReactionPicker)
+  Future<void> _quickTapReaction(BuildContext context, WidgetRef ref) async {
     try {
-      await ref
-          .read(postRepositoryProvider)
-          .toggleLike(postId: post.id, currentlyLiked: post.isLiked);
+      final repo = ref.read(postRepositoryProvider);
+      if (post.myReaction == null) {
+        await repo.setReaction(postId: post.id, type: 'like');
+      } else {
+        await repo.removeReaction(post.id);
+      }
       ref.invalidate(feedProvider);
     } catch (e) {
-      // DEBUG ชั่วคราว: โชว์ error.toString() ตรงๆ เพื่อหาสาเหตุที่กด
-      // like โพสต์คนอื่นไม่ได้ — ลบกลับเป็นข้อความทั่วไปก่อนส่งงานจริง
+      // DEBUG ชั่วคราว: โชว์ error.toString() ตรงๆ — ลบกลับเป็นข้อความ
+      // ทั่วไปก่อนส่งงานจริง
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('กด Like ไม่สำเร็จ: $e')));
+            .showSnackBar(SnackBar(content: Text('กด reaction ไม่สำเร็จ: $e')));
+      }
+    }
+  }
+
+  /// เปิดแผง emoji ให้เลือก reaction ชนิดใดก็ได้จาก 7 แบบ
+  /// กดค้างที่ไอคอน reaction เพื่อเปิดแผงนี้ (เหมือน long-press like บน
+  /// Facebook/Messenger) เลือกชนิดเดิมที่กดไว้อยู่แล้วซ้ำ = เอาออก
+  Future<void> _showReactionPicker(BuildContext context, WidgetRef ref) async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Wrap(
+            spacing: 12,
+            alignment: WrapAlignment.center,
+            children: kReactionEmojis.entries.map((entry) {
+              final isSelected = post.myReaction == entry.key;
+              return InkWell(
+                onTap: () => Navigator.of(context).pop(entry.key),
+                borderRadius: BorderRadius.circular(32),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isSelected
+                        ? Theme.of(context).colorScheme.primary
+                              .withOpacity(0.15)
+                        : null,
+                  ),
+                  child: Text(
+                    entry.value,
+                    style: const TextStyle(fontSize: 28),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ),
+    );
+
+    if (selected == null) return; // ผู้ใช้กดปิดแผงเฉยๆ ไม่ได้เลือกอะไร
+
+    try {
+      final repo = ref.read(postRepositoryProvider);
+      if (post.myReaction == selected) {
+        // เลือกชนิดเดิมที่กดไว้อยู่แล้วซ้ำ -> เอาออก
+        await repo.removeReaction(post.id);
+      } else {
+        await repo.setReaction(postId: post.id, type: selected);
+      }
+      ref.invalidate(feedProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('กด reaction ไม่สำเร็จ: $e')));
       }
     }
   }
@@ -296,10 +369,11 @@ class _PostCard extends ConsumerWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                // ใช้ InkWell ครอบทั้งไอคอน+ตัวเลข ให้พื้นที่กดใหญ่พอ
-                // (กดแค่ไอคอนอย่างเดียวจะเล็กเกินไปสำหรับนิ้วบนมือถือ)
+                // แตะสั้นๆ = like/ยกเลิกแบบเร็ว, กดค้าง = เปิดแผงเลือก
+                // emoji ทั้ง 7 แบบ (เหมือน Facebook/Messenger)
                 InkWell(
-                  onTap: () => _toggleLike(context, ref),
+                  onTap: () => _quickTapReaction(context, ref),
+                  onLongPress: () => _showReactionPicker(context, ref),
                   borderRadius: BorderRadius.circular(8),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -308,14 +382,19 @@ class _PostCard extends ConsumerWidget {
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          // หัวใจทึบสีแดงถ้า like ไว้แล้ว / กลวงถ้ายัง
-                          post.isLiked ? Icons.favorite : Icons.favorite_border,
-                          size: 18,
-                          color: post.isLiked
-                              ? Colors.red
-                              : Theme.of(context).colorScheme.primary,
-                        ),
+                        // ถ้ายังไม่เคยกด reaction ใดๆ ให้โชว์ไอคอนหัวใจ
+                        // โปร่งแทน ถ้ากดแล้วโชว์ emoji ของ type นั้นจริง
+                        if (post.myReaction == null)
+                          Icon(
+                            Icons.favorite_border,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.primary,
+                          )
+                        else
+                          Text(
+                            kReactionEmojis[post.myReaction] ?? '👍',
+                            style: const TextStyle(fontSize: 16),
+                          ),
                         const SizedBox(width: 4),
                         Text('${post.likeCount}'),
                       ],

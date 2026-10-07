@@ -34,63 +34,78 @@ class PostRepository {
         .map((row) => Post.fromJson(row as Map<String, dynamic>))
         .toList();
 
-    // เช็คว่าโพสต์ไหนบ้างที่ user ปัจจุบัน like ไว้แล้ว เพื่อให้หน้าฟีด
-    // โชว์หัวใจทึบ/กลวงได้ถูกต้องตั้งแต่โหลดครั้งแรก ไม่ต้องรอกดถึงจะรู้
-    final likedIds = await _fetchLikedPostIds(posts.map((p) => p.id).toList());
-    return posts
-        .map((p) => p.copyWith(isLiked: likedIds.contains(p.id)))
-        .toList();
+    // เช็คว่าโพสต์ไหนบ้างที่ user ปัจจุบันเคยกด reaction ไว้ และกดแบบไหน
+    // เพื่อให้หน้าฟีดโชว์ไอคอนถูกต้องตั้งแต่โหลดครั้งแรก ไม่ต้องรอกดถึงจะรู้
+    final myReactions = await _fetchMyReactions(
+      posts.map((p) => p.id).toList(),
+    );
+    return posts.map((p) => p.copyWith(myReaction: myReactions[p.id])).toList();
   }
 
-  /// ดึง id ของโพสต์ทั้งหมดที่ user ปัจจุบัน like ไว้แล้ว จาก postIds ที่ส่ง
-  /// เข้ามา (เฉพาะโพสต์ที่กำลังจะแสดงในฟีดรอบนี้ ไม่ดึงทั้งหมดที่เคย like
-  /// มาตลอดชีวิต เพื่อไม่ให้ query หนักเกินจำเป็น)
-  Future<Set<String>> _fetchLikedPostIds(List<String> postIds) async {
+  /// ดึง reaction ของ user ปัจจุบันสำหรับแต่ละโพสต์ใน postIds ที่ส่งเข้ามา
+  /// คืนค่าเป็น Map<postId, reactionType> (มีเฉพาะโพสต์ที่เคยกดไว้เท่านั้น
+  /// โพสต์ไหนไม่อยู่ใน map แปลว่ายังไม่เคยกด)
+  Future<Map<String, String>> _fetchMyReactions(List<String> postIds) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null || postIds.isEmpty) return {};
 
     final response = await _client
         .from('reactions')
-        .select('post_id')
+        .select('post_id, type')
         .eq('user_id', userId)
-        .eq('type', 'like')
         .inFilter('post_id', postIds);
 
-    return (response as List).map((row) => row['post_id'] as String).toSet();
+    return {
+      for (final row in response as List)
+        row['post_id'] as String: row['type'] as String,
+    };
   }
 
-  /// กด/ยกเลิก like โพสต์ 1 โพสต์
+  /// ตั้งค่า reaction ของ user ปัจจุบันกับโพสต์นี้เป็นชนิดที่ระบุ
+  /// (เช่น 'like', 'love', 'haha', 'wow', 'sad', 'angry', 'dislike')
   ///
-  /// ส่ง currentlyLiked เข้ามาบอกสถานะปัจจุบัน แทนที่จะให้ฟังก์ชันนี้ไป
-  /// เช็คเองว่า like อยู่หรือเปล่า เพราะ UI (feed_screen.dart) รู้สถานะ
-  /// นี้อยู่แล้วจาก post.isLiked ไม่ต้องยิง query เช็คซ้ำให้เสียเวลา
+  /// 1 คนมีได้แค่ 1 reaction ต่อ 1 โพสต์เท่านั้น (unique constraint
+  /// user_id+post_id ในตาราง reactions) ฟังก์ชันนี้เลยต้องลบของเดิมออก
+  /// ก่อนเสมอ (ถ้ามี) แล้วค่อย insert แถวใหม่ แทนที่จะ insert ซ้อนตรงๆ
+  /// ซึ่งจะชน unique constraint ทันที
   ///
   /// ไม่ต้องอัปเดต like_count เองในนี้ เพราะมี trigger
-  /// trg_reactions_like_count ที่ตั้งไว้ใน schema คอยอัปเดตให้อัตโนมัติ
-  /// ทุกครั้งที่มีการ insert/delete แถวใน reactions อยู่แล้ว
-  Future<void> toggleLike({
+  /// trg_reactions_like_count คอยอัปเดตให้อัตโนมัติทุกครั้งที่ insert/delete
+  /// แถวใน reactions อยู่แล้ว (นับรวมทุก type ไม่ใช่แค่ 'like' — column
+  /// like_count จึงทำหน้าที่เป็น "จำนวน reaction รวมทุกแบบ" ของโพสต์นั้น)
+  Future<void> setReaction({
     required String postId,
-    required bool currentlyLiked,
+    required String type,
   }) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
       throw Exception('ยังไม่ได้เข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่');
     }
 
-    if (currentlyLiked) {
-      // เคย like ไว้แล้ว -> กดอีกทีคือ "เลิก like" -> ลบแถวเดิมออก
-      await _client.from('reactions').delete().match({
-        'user_id': userId,
-        'post_id': postId,
-      });
-    } else {
-      // ยังไม่เคย like -> กดครั้งนี้คือ "like" -> เพิ่มแถวใหม่
-      await _client.from('reactions').insert({
-        'user_id': userId,
-        'post_id': postId,
-        'type': 'like',
-      });
+    await _client.from('reactions').delete().match({
+      'user_id': userId,
+      'post_id': postId,
+    });
+    await _client.from('reactions').insert({
+      'user_id': userId,
+      'post_id': postId,
+      'type': type,
+    });
+  }
+
+  /// ยกเลิก reaction ของ user ปัจจุบันกับโพสต์นี้ทั้งหมด (ไม่เหลือ
+  /// reaction ใดๆ เลย) — ใช้ตอนกดที่ reaction ที่เลือกไว้อยู่แล้วซ้ำ
+  /// เพื่อ "เอาออก" แทนที่จะเปลี่ยนเป็นชนิดอื่น
+  Future<void> removeReaction(String postId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('ยังไม่ได้เข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่');
     }
+
+    await _client.from('reactions').delete().match({
+      'user_id': userId,
+      'post_id': postId,
+    });
   }
 
   /// แก้ไขเนื้อหาโพสต์ของตัวเอง
@@ -177,5 +192,29 @@ class PostRepository {
       'author_id': userId,
       'content': content,
     });
+  }
+
+  /// แก้ไขคอมเมนต์ของตัวเอง
+  /// เช่นเดียวกับ updatePost — ไม่ต้องเช็คในโค้ดว่าเป็นเจ้าของคอมเมนต์
+  /// ไหม เพราะ RLS policy "comments_update_own" (auth.uid() = author_id)
+  /// ป้องกันไว้อยู่แล้วที่ฝั่งฐานข้อมูล
+  Future<void> updateComment({
+    required String commentId,
+    required String content,
+  }) async {
+    await _client
+        .from('comments')
+        .update({
+          'content': content,
+          'is_edited': true,
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', commentId);
+  }
+
+  /// ลบคอมเมนต์ของตัวเอง — RLS policy "comments_delete_own" เป็นตัว
+  /// ป้องกันหลักไม่ให้ลบคอมเมนต์ของคนอื่นได้
+  Future<void> deleteComment(String commentId) async {
+    await _client.from('comments').delete().eq('id', commentId);
   }
 }
