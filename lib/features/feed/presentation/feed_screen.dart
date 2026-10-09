@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../chat/presentation/chat_list_screen.dart';
 import '../../post/application/post_providers.dart';
 import '../../post/data/post_model.dart';
 import '../../post/presentation/comments_sheet.dart';
@@ -39,7 +40,19 @@ class FeedScreen extends ConsumerWidget {
     final currentUserId = Supabase.instance.client.auth.currentUser?.id;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Campo')),
+      appBar: AppBar(
+        title: const Text('Campo'),
+        actions: [
+          // ไอคอนแชทมุมขวาบนตาม mockup — กดแล้วเปิดหน้ารายการห้องแชท
+          IconButton(
+            tooltip: 'แชท',
+            icon: const Icon(Icons.chat_bubble_outline),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const ChatListScreen())),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         // ลากลงเพื่อ refresh ฟีดด้วยมือ — ใช้ invalidate เหมือนกับตอนสร้าง
         // โพสต์เสร็จ แล้ว await ค่า future ใหม่เพื่อให้ RefreshIndicator รู้
