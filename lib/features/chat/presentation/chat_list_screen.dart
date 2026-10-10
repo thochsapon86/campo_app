@@ -46,6 +46,8 @@ class ChatListScreen extends ConsumerWidget {
       ),
     );
     ref.invalidate(conversationsProvider);
+    // กลับมาจากห้องแชท (อ่านแล้ว) -> อัปเดตเลขบนไอคอนแชทของฟีดด้วย
+    ref.invalidate(chatUnreadCountProvider);
   }
 
   @override

@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'comment_model.dart';
 import 'post_model.dart';
+import 'reaction_model.dart';
 
 /// รวมฟังก์ชันที่คุยกับตาราง posts ของ Supabase ไว้ที่เดียว
 /// เหมือนกับแนวทางเดียวกันกับ AuthRepository — หน้าจอไม่ต้องรู้รายละเอียด
@@ -59,6 +60,37 @@ class PostRepository {
       for (final row in response as List)
         row['post_id'] as String: row['type'] as String,
     };
+  }
+
+  /// ดึงโพสต์เดียวตาม id (ใช้ในหน้ารายละเอียดโพสต์ที่เปิดจากแจ้งเตือน)
+  /// คืน null ถ้าไม่พบ เช่น โพสต์ถูกลบไปแล้ว
+  Future<Post?> fetchPost(String postId) async {
+    final row = await _client
+        .from('posts')
+        .select('*, profiles!posts_author_id_fkey(display_name)')
+        .eq('id', postId)
+        .maybeSingle();
+    if (row == null) return null;
+
+    final post = Post.fromJson(row);
+    // ดึง reaction ของเราบนโพสต์นี้ด้วย ปุ่มจะได้โชว์สถานะถูกต้อง
+    final mine = await _fetchMyReactions([post.id]);
+    return post.copyWith(myReaction: mine[post.id]);
+  }
+
+  /// ดึงรายชื่อทุกคนที่กด reaction โพสต์นี้ (ใหม่สุดก่อน) ไว้โชว์ใน reactions_sheet
+  /// RLS policy reactions_select_all อนุญาตให้ทุกคนอ่านอยู่แล้ว จึงไม่ต้องแก้ SQL
+  Future<List<ReactionEntry>> fetchReactions(String postId) async {
+    final response = await _client
+        .from('reactions')
+        .select(
+          'type, created_at, profiles!reactions_user_id_fkey(display_name)',
+        )
+        .eq('post_id', postId)
+        .order('created_at', ascending: false);
+    return (response as List)
+        .map((row) => ReactionEntry.fromJson(row as Map<String, dynamic>))
+        .toList();
   }
 
   /// ตั้งค่า reaction ของ user ปัจจุบันกับโพสต์นี้เป็นชนิดที่ระบุ

@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../chat/application/chat_providers.dart';
 import '../../chat/presentation/chat_list_screen.dart';
 import '../../post/application/post_providers.dart';
 import '../../post/data/post_model.dart';
 import '../../post/presentation/comments_sheet.dart';
+import '../../post/presentation/reactions_sheet.dart';
 
 /// แปลงชนิด reaction (ตรงกับ reaction_type enum ใน schema) เป็น emoji
 /// ที่ใช้แสดงผล เรียงตามลำดับที่จะโชว์ในแผงเลือก reaction ตอนกดค้าง
@@ -46,10 +48,17 @@ class FeedScreen extends ConsumerWidget {
           // ไอคอนแชทมุมขวาบนตาม mockup — กดแล้วเปิดหน้ารายการห้องแชท
           IconButton(
             tooltip: 'แชท',
-            icon: const Icon(Icons.chat_bubble_outline),
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const ChatListScreen())),
+            // ป้ายตัวเลข = จำนวนห้องที่มีข้อความยังไม่อ่าน (0 = ซ่อนป้าย)
+            icon: Badge(
+              isLabelVisible:
+                  (ref.watch(chatUnreadCountProvider).value ?? 0) > 0,
+              label: Text('${ref.watch(chatUnreadCountProvider).value ?? 0}'),
+              child: const Icon(Icons.chat_bubble_outline),
+            ),
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const ChatListScreen()))
+                // ปิดหน้าแชทแล้วรีเฟรชเลขทันที
+                .then((_) => ref.invalidate(chatUnreadCountProvider)),
           ),
         ],
       ),
@@ -79,7 +88,7 @@ class FeedScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               itemCount: posts.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) => _PostCard(
+              itemBuilder: (context, index) => PostCard(
                 post: posts[index],
                 isOwner: posts[index].authorId == currentUserId,
               ),
@@ -125,8 +134,8 @@ class FeedScreen extends ConsumerWidget {
 /// การ์ดแสดงโพสต์ 1 โพสต์ในฟีด
 /// (ปุ่ม like/comment ตอนนี้ยังเป็นแค่ UI เฉยๆ ยังไม่ผูกกับ Supabase จริง
 /// จะทำในรอบถัดไป — รอบนี้เพิ่มแค่เมนูแก้ไข/ลบสำหรับโพสต์ของตัวเอง)
-class _PostCard extends ConsumerWidget {
-  const _PostCard({required this.post, required this.isOwner});
+class PostCard extends ConsumerWidget {
+  const PostCard({required this.post, required this.isOwner});
 
   final Post post;
   final bool isOwner;
@@ -393,25 +402,33 @@ class _PostCard extends ConsumerWidget {
                       horizontal: 4,
                       vertical: 4,
                     ),
-                    child: Row(
-                      children: [
-                        // ถ้ายังไม่เคยกด reaction ใดๆ ให้โชว์ไอคอนหัวใจ
-                        // โปร่งแทน ถ้ากดแล้วโชว์ emoji ของ type นั้นจริง
-                        if (post.myReaction == null)
-                          Icon(
+                    // ถ้ายังไม่เคยกด reaction ใดๆ ให้โชว์ไอคอนหัวใจ
+                    // โปร่งแทน ถ้ากดแล้วโชว์ emoji ของ type นั้นจริง
+                    child: post.myReaction == null
+                        ? Icon(
                             Icons.favorite_border,
                             size: 18,
                             color: Theme.of(context).colorScheme.primary,
                           )
-                        else
-                          Text(
+                        : Text(
                             kReactionEmojis[post.myReaction] ?? '👍',
                             style: const TextStyle(fontSize: 16),
                           ),
-                        const SizedBox(width: 4),
-                        Text('${post.likeCount}'),
-                      ],
+                  ),
+                ),
+                // แยกตัวเลขออกมาเป็นปุ่มของตัวเอง: แตะที่ตัวเลข = ดูว่าใคร
+                // รีแอคชั่นอะไรบ้าง (ไม่ใช่การกด like) ถ้ายังไม่มีใครกดก็ไม่เปิด
+                InkWell(
+                  onTap: post.likeCount > 0
+                      ? () => showReactionsSheet(context, post.id)
+                      : null,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 4,
                     ),
+                    child: Text('${post.likeCount}'),
                   ),
                 ),
                 const SizedBox(width: 12),
