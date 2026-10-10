@@ -3,11 +3,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/post_model.dart';
 import '../data/post_repository.dart';
+import '../data/reaction_model.dart';
 
 /// instance เดียวของ PostRepository ให้ทุกหน้าจอใช้ร่วมกัน
 final postRepositoryProvider = Provider<PostRepository>(
   (ref) => PostRepository(),
 );
+
+/// โพสต์เดียวตาม id สำหรับหน้า PostDetailScreen
+/// watch feedProvider ไว้ด้วย: เมื่อมีการกด reaction/แก้/ลบ (ซึ่งทุกที่จะ
+/// invalidate feedProvider อยู่แล้ว) provider นี้จะโหลดใหม่ตามอัตโนมัติ
+/// หน้ารายละเอียดจึงอัปเดตโดยไม่ต้องแก้ PostCard เลย
+final postDetailProvider = FutureProvider.autoDispose.family<Post?, String>((
+  ref,
+  postId,
+) {
+  ref.watch(feedProvider);
+  return ref.watch(postRepositoryProvider).fetchPost(postId);
+});
+
+/// รายชื่อคนที่กด reaction โพสต์หนึ่งๆ — .family รับ postId เป็นพารามิเตอร์
+/// autoDispose ทำให้เปิด sheet ทีไรได้ข้อมูลสดใหม่ทุกครั้ง
+final postReactionsProvider = FutureProvider.autoDispose
+    .family<List<ReactionEntry>, String>((ref, postId) {
+      return ref.watch(postRepositoryProvider).fetchReactions(postId);
+    });
 
 /// ดึงรายการโพสต์ของฟีดหลักมาแสดง
 ///

@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/application/auth_controller.dart';
 import '../feed/presentation/feed_screen.dart';
+import '../chat/application/chat_providers.dart';
+import '../notifications/application/notification_providers.dart';
+import '../notifications/presentation/notifications_screen.dart';
 import '../post/application/post_providers.dart';
 import '../post/presentation/create_post_screen.dart';
 
@@ -30,10 +33,7 @@ class _MainShellState extends ConsumerState<MainShell> {
   late final List<Widget> _tabs = [
     const FeedScreen(),
     const _PlaceholderTab(icon: Icons.groups_outlined, label: 'กลุ่มวิชา'),
-    const _PlaceholderTab(
-      icon: Icons.notifications_outlined,
-      label: 'แจ้งเตือน',
-    ),
+    const NotificationsScreen(),
     const _ProfileTab(),
   ];
 
@@ -53,6 +53,10 @@ class _MainShellState extends ConsumerState<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    // เปิดตัวซิงก์แจ้งเตือน + แชทไว้ตลอดที่ MainShell อยู่ (Realtime + timer สำรอง)
+    ref.watch(notificationLiveSyncProvider);
+    ref.watch(chatLiveSyncProvider);
+
     final primaryColor = Theme.of(context).colorScheme.primary;
     final mutedColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
@@ -95,6 +99,8 @@ class _MainShellState extends ConsumerState<MainShell> {
             _NavBarItem(
               icon: Icons.notifications_outlined,
               label: 'แจ้งเตือน',
+              // ป้ายตัวเลขแจ้งเตือนที่ยังไม่อ่าน (มาจาก Realtime stream)
+              badgeCount: ref.watch(unreadCountProvider),
               selected: _selectedIndex == 2,
               selectedColor: primaryColor,
               mutedColor: mutedColor,
@@ -126,8 +132,11 @@ class _NavBarItem extends StatelessWidget {
     required this.selectedColor,
     required this.mutedColor,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
+  /// ตัวเลขบนมุมไอคอน (0 = ไม่แสดงป้าย)
+  final int badgeCount;
   final IconData icon;
   final String label;
   final bool selected;
@@ -146,7 +155,12 @@ class _NavBarItem extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: color, size: 24),
+            // Badge ของ Material 3 ซ้อนป้ายแดงบนไอคอน; isLabelVisible=false เมื่อไม่มีค้าง
+            Badge(
+              isLabelVisible: badgeCount > 0,
+              label: Text(badgeCount > 99 ? '99+' : '$badgeCount'),
+              child: Icon(icon, color: color, size: 24),
+            ),
             const SizedBox(height: 2),
             Text(label, style: TextStyle(color: color, fontSize: 11)),
           ],

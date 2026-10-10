@@ -13,9 +13,17 @@ import '../data/comment_model.dart';
 /// state ของตัวเอง 2 อย่าง: Future ของรายการ comment (โหลดครั้งเดียวตอน
 /// เปิด sheet แล้ว refresh เองตอนส่ง comment ใหม่) และสถานะกำลังส่งอยู่ไหม
 class CommentsSheet extends ConsumerStatefulWidget {
-  const CommentsSheet({super.key, required this.postId});
+  const CommentsSheet({
+    super.key,
+    required this.postId,
+    this.highlightCommentId,
+  });
 
   final String postId;
+
+  /// ถ้าระบุ (มาจากการแตะแจ้งเตือนคอมเมนต์) จะเลื่อนไปที่คอมเมนต์นี้
+  /// และไฮไลต์พื้นหลังให้เห็นชัดว่าเป็นอันไหน
+  final String? highlightCommentId;
 
   @override
   ConsumerState<CommentsSheet> createState() => _CommentsSheetState();
@@ -25,6 +33,12 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
   final _controller = TextEditingController();
   bool _isSending = false;
   late Future<List<Comment>> _commentsFuture;
+
+  /// key ติดไว้ที่คอมเมนต์ที่ต้องไฮไลต์ เพื่อสั่ง Scrollable.ensureVisible ไปหามัน
+  final _highlightKey = GlobalKey();
+
+  /// เลื่อนไปหาคอมเมนต์ที่ไฮไลต์แค่ครั้งเดียวพอ (กันเลื่อนซ้ำทุกครั้งที่ rebuild)
+  bool _didScrollToHighlight = false;
 
   @override
   void initState() {
@@ -45,9 +59,7 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
   /// สั่งโหลด comment ใหม่ แล้ว setState เพื่อให้ FutureBuilder รู้ว่ามี
   /// Future ใหม่ให้รอ (คนละตัวกับของเดิม ถึงจะ trigger rebuild จริง)
   Future<void> _refreshComments() async {
-    setState(() {
-      _commentsFuture = _loadComments();
-    });
+    setState(() => _commentsFuture = _loadComments());
   }
 
   Future<void> _send() async {
@@ -219,15 +231,46 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                     }
                     final currentUserId =
                         Supabase.instance.client.auth.currentUser?.id;
+                    // หลังวาดรายการเสร็จ เลื่อนไปที่คอมเมนต์ที่ต้องไฮไลต์ (ครั้งเดียว)
+                    if (widget.highlightCommentId != null &&
+                        !_didScrollToHighlight) {
+                      _didScrollToHighlight = true;
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        final ctx = _highlightKey.currentContext;
+                        if (ctx != null) {
+                          Scrollable.ensureVisible(
+                            ctx,
+                            duration: const Duration(milliseconds: 300),
+                            alignment: 0.3,
+                          );
+                        }
+                      });
+                    }
                     return ListView.builder(
                       controller: scrollController,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
+                      // cacheExtent ใหญ่ = สร้างรายการนอกจอไว้ล่วงหน้า เพื่อให้
+                      // คอมเมนต์ที่ไฮไลต์ (แม้อยู่ไกล) มี context ให้เลื่อนไปหาได้
+                      // (ListView.builder ปกติสร้างเฉพาะที่อยู่ในจอ)
+                      cacheExtent: 10000,
                       itemCount: comments.length,
                       itemBuilder: (context, index) {
                         final comment = comments[index];
                         final isOwner = comment.authorId == currentUserId;
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
+                        final isHighlighted =
+                            comment.id == widget.highlightCommentId;
+                        return Container(
+                          key: isHighlighted ? _highlightKey : null,
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(8),
+                          // คอมเมนต์ที่มาจากแจ้งเตือนพื้นหลังอ่อนสีหลัก
+                          decoration: BoxDecoration(
+                            color: isHighlighted
+                                ? Theme.of(context).colorScheme.primary
+                                      .withOpacity(0.12)
+                                : null,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
