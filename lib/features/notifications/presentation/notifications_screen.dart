@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../post/presentation/post_detail_screen.dart';
+import '../../profile/presentation/profile_screen.dart';
 import '../application/notification_providers.dart';
 import '../data/notification_model.dart';
 
@@ -43,6 +44,13 @@ class NotificationsScreen extends ConsumerWidget {
     if (!n.isRead) {
       await repo.markAsRead(n.id);
       ref.invalidate(notificationsProvider);
+    }
+    // ติดตาม -> เปิดโปรไฟล์คนที่มาติดตามเรา
+    if (n.type == 'follow' && n.actorId != null && context.mounted) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => ProfileScreen(userId: n.actorId)),
+      );
+      return;
     }
     // รีแอคชั่น/คอมเมนต์ -> ไปหน้าโพสต์นั้น (follow ไม่มี refId จึงไม่ไปไหน)
     // คอมเมนต์: เปิดแผงคอมเมนต์ทันทีและไฮไลต์คอมเมนต์ที่เกิดขึ้น

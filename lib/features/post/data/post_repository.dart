@@ -62,6 +62,23 @@ class PostRepository {
     };
   }
 
+  /// ดึงโพสต์ทั้งหมดของผู้ใช้คนหนึ่ง (เฉพาะโพสต์ในฟีดหลัก ไม่รวมโพสต์ในกลุ่ม)
+  /// ใหม่สุดก่อน — ใช้ในหน้าโปรไฟล์ พร้อมสถานะ reaction ของเราบนแต่ละโพสต์
+  Future<List<Post>> fetchPostsByAuthor(String userId) async {
+    final response = await _client
+        .from('posts')
+        .select('*, profiles!posts_author_id_fkey(display_name)')
+        .eq('author_id', userId)
+        .filter('group_id', 'is', null)
+        .order('created_at', ascending: false);
+
+    final posts = (response as List)
+        .map((row) => Post.fromJson(row as Map<String, dynamic>))
+        .toList();
+    final mine = await _fetchMyReactions(posts.map((p) => p.id).toList());
+    return posts.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
+  }
+
   /// ดึงโพสต์เดียวตาม id (ใช้ในหน้ารายละเอียดโพสต์ที่เปิดจากแจ้งเตือน)
   /// คืน null ถ้าไม่พบ เช่น โพสต์ถูกลบไปแล้ว
   Future<Post?> fetchPost(String postId) async {

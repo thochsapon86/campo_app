@@ -9,6 +9,8 @@ import '../../post/application/post_providers.dart';
 import '../../post/data/post_model.dart';
 import '../../post/presentation/comments_sheet.dart';
 import '../../post/presentation/reactions_sheet.dart';
+import '../../profile/presentation/profile_screen.dart';
+import '../../search/presentation/user_search_screen.dart';
 
 /// แปลงชนิด reaction (ตรงกับ reaction_type enum ใน schema) เป็น emoji
 /// ที่ใช้แสดงผล เรียงตามลำดับที่จะโชว์ในแผงเลือก reaction ตอนกดค้าง
@@ -45,6 +47,14 @@ class FeedScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Campo'),
         actions: [
+          // ไอคอนค้นหาผู้ใช้ (ชื่อ / username) -> แตะผลลัพธ์เพื่อเปิดโปรไฟล์
+          IconButton(
+            tooltip: 'ค้นหาผู้ใช้',
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const UserSearchScreen())),
+          ),
           // ไอคอนแชทมุมขวาบนตาม mockup — กดแล้วเปิดหน้ารายการห้องแชท
           IconButton(
             tooltip: 'แชท',
@@ -135,10 +145,19 @@ class FeedScreen extends ConsumerWidget {
 /// (ปุ่ม like/comment ตอนนี้ยังเป็นแค่ UI เฉยๆ ยังไม่ผูกกับ Supabase จริง
 /// จะทำในรอบถัดไป — รอบนี้เพิ่มแค่เมนูแก้ไข/ลบสำหรับโพสต์ของตัวเอง)
 class PostCard extends ConsumerWidget {
-  const PostCard({required this.post, required this.isOwner});
+  const PostCard({
+    super.key,
+    required this.post,
+    required this.isOwner,
+    this.tappableAuthor = true,
+  });
 
   final Post post;
   final bool isOwner;
+
+  /// true = แตะรูป/ชื่อผู้โพสต์เพื่อเปิดโปรไฟล์ได้ (ค่าเริ่มต้น)
+  /// หน้าโปรไฟล์ส่ง false เพราะอยู่หน้าของคนนั้นอยู่แล้ว ไม่ต้องเปิดซ้ำ
+  final bool tappableAuthor;
 
   /// แปลงเวลาเป็นข้อความแบบอ่านง่าย เช่น "5 นาทีที่แล้ว", "2 ชม.", "3 วัน"
   /// แทนการโชว์ timestamp เต็มรูปแบบที่อ่านยากและไม่เป็นธรรมชาติ
@@ -340,31 +359,52 @@ class PostCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                CircleAvatar(
-                  backgroundColor: Theme.of(context).colorScheme.primary
-                      .withOpacity(0.2),
-                  child: Text(
-                    // เอาตัวอักษรแรกของชื่อมาโชว์แทนรูปโปรไฟล์ไปก่อน
-                    // (ยังไม่ทำระบบอัปโหลดรูปโปรไฟล์ในรอบนี้)
-                    (post.authorDisplayName?.isNotEmpty ?? false)
-                        ? post.authorDisplayName![0]
-                        : '?',
-                  ),
-                ),
-                const SizedBox(width: 12),
+                // รูป + ชื่อผู้โพสต์รวมเป็นพื้นที่แตะเดียว -> เปิดโปรไฟล์ผู้โพสต์
+                // (ปิดได้ด้วย tappableAuthor: false เมื่ออยู่หน้าโปรไฟล์คนนั้นแล้ว)
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        post.authorDisplayName ?? 'ผู้ใช้',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        _timeAgo(post.createdAt),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: tappableAuthor
+                        ? () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ProfileScreen(userId: post.authorId),
+                            ),
+                          )
+                        : null,
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: Theme.of(context).colorScheme.primary
+                              .withOpacity(0.2),
+                          child: Text(
+                            // เอาตัวอักษรแรกของชื่อมาโชว์แทนรูปโปรไฟล์ไปก่อน
+                            // (ยังไม่ทำระบบอัปโหลดรูปโปรไฟล์ในรอบนี้)
+                            (post.authorDisplayName?.isNotEmpty ?? false)
+                                ? post.authorDisplayName![0]
+                                : '?',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                post.authorDisplayName ?? 'ผู้ใช้',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                _timeAgo(post.createdAt),
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 // เมนู ⋮ โชว์เฉพาะโพสต์ของตัวเองเท่านั้น (isOwner มาจาก

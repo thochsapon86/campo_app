@@ -1,0 +1,361 @@
+// วางไฟล์นี้ที่: lib/features/profile/presentation/profile_screen.dart
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../auth/application/auth_controller.dart';
+import '../../chat/application/chat_providers.dart';
+import '../../chat/presentation/chat_screen.dart';
+import '../../feed/presentation/feed_screen.dart' show PostCard;
+import '../../post/application/post_providers.dart';
+import '../application/profile_providers.dart';
+import '../data/profile_model.dart';
+import 'edit_profile_screen.dart';
+import 'user_list_screen.dart';
+
+/// หน้าโปรไฟล์ — ใช้ได้ทั้ง 2 แบบด้วย widget เดียว:
+/// - userId = null  -> โปรไฟล์ของตัวเอง (แท็บ "โปรไฟล์") มีเมนูแก้ไข/ออกจากระบบ
+/// - userId = ของคนอื่น -> โปรไฟล์คนอื่น มีปุ่มติดตามและส่งข้อความ
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key, this.userId});
+
+  final String? userId;
+
+  /// กดติดตาม/เลิกติดตาม แล้วโหลดข้อมูลที่เกี่ยวข้องใหม่ทั้งหมด
+  Future<void> _toggleFollow(
+    BuildContext context,
+    WidgetRef ref,
+    String targetId,
+    bool currentlyFollowing,
+  ) async {
+    final repo = ref.read(profileRepositoryProvider);
+    final myId = Supabase.instance.client.auth.currentUser!.id;
+    try {
+      if (currentlyFollowing) {
+        await repo.unfollow(targetId);
+      } else {
+        await repo.follow(targetId);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        // TODO(cleanup): ก่อนส่งงานเอา $e ออก
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('ทำรายการไม่สำเร็จ: $e')));
+      }
+    } finally {
+      // สำเร็จหรือไม่ก็โหลดใหม่ ให้หน้าจอตรงกับข้อมูลจริงเสมอ
+      ref.invalidate(isFollowingProvider(targetId));
+      ref.invalidate(profileProvider(targetId)); // ตัวเลข follower ของเขา
+      ref.invalidate(profileProvider(myId)); // ตัวเลข following ของเรา
+    }
+  }
+
+  /// กด "ส่งข้อความ": ขอห้องจาก RPC (ไม่เคยคุยกันจะสร้างให้) แล้วเปิดห้อง
+  Future<void> _openChat(
+    BuildContext context,
+    WidgetRef ref,
+    Profile profile,
+  ) async {
+    try {
+      final convId = await ref
+          .read(chatRepositoryProvider)
+          .getOrCreateConversation(profile.id);
+      if (!context.mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) =>
+              ChatScreen(conversationId: convId, title: profile.displayName),
+        ),
+      );
+      ref.invalidate(chatUnreadCountProvider);
+    } catch (e) {
+      if (context.mounted) {
+        // TODO(cleanup): ก่อนส่งงานเอา $e ออก
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('เปิดแชทไม่สำเร็จ: $e')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final myId = Supabase.instance.client.auth.currentUser!.id;
+    final id = userId ?? myId;
+    final isMe = id == myId;
+
+    final profileAsync = ref.watch(profileProvider(id));
+    final postsAsync = ref.watch(userPostsProvider(id));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          isMe ? 'โปรไฟล์' : (profileAsync.value?.displayName ?? 'โปรไฟล์'),
+        ),
+        actions: [
+          // เมนูเฉพาะโปรไฟล์ตัวเอง
+          if (isMe)
+            PopupMenuButton<String>(
+              onSelected: (value) async {
+                if (value == 'edit') {
+                  final profile = profileAsync.value;
+                  if (profile == null) return;
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => EditProfileScreen(profile: profile),
+                    ),
+                  );
+                } else if (value == 'logout') {
+                  ref.read(authRepositoryProvider).signOut();
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('แก้ไขโปรไฟล์')),
+                PopupMenuItem(value: 'logout', child: Text('ออกจากระบบ')),
+              ],
+            ),
+        ],
+      ),
+      body: profileAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(
+          // TODO(cleanup): ก่อนส่งงานเอา $e ออก
+          child: Text('โหลดโปรไฟล์ไม่สำเร็จ\n$e', textAlign: TextAlign.center),
+        ),
+        data: (profile) {
+          if (profile == null) {
+            return const Center(child: Text('ไม่พบผู้ใช้นี้'));
+          }
+          return RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(profileProvider(id));
+              ref.invalidate(isFollowingProvider(id));
+              ref.invalidate(feedProvider); // userPostsProvider ตามไปด้วย
+              await ref.read(profileProvider(id).future);
+            },
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                _buildHeader(
+                  context,
+                  ref,
+                  profile,
+                  isMe,
+                  postCount: postsAsync.value?.length,
+                ),
+                const SizedBox(height: 16),
+                const Divider(height: 1),
+                const SizedBox(height: 12),
+                // รายการโพสต์ของผู้ใช้คนนี้
+                postsAsync.when(
+                  loading: () => const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (e, _) => Padding(
+                    padding: const EdgeInsets.all(24),
+                    // TODO(cleanup): ก่อนส่งงานเอา $e ออก
+                    child: Text(
+                      'โหลดโพสต์ไม่สำเร็จ\n$e',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  data: (posts) {
+                    if (posts.isEmpty) {
+                      return const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(child: Text('ยังไม่มีโพสต์')),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        for (final post in posts) ...[
+                          // tappableAuthor: false = อยู่หน้าโปรไฟล์อยู่แล้ว ไม่ต้องกดชื่อซ้ำ
+                          PostCard(
+                            post: post,
+                            isOwner: post.authorId == myId,
+                            tappableAuthor: false,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// ส่วนหัวโปรไฟล์: อวาตาร์ ชื่อ บทบาท คณะ/สาขา bio สถิติ และปุ่มคำสั่ง
+  Widget _buildHeader(
+    BuildContext context,
+    WidgetRef ref,
+    Profile profile,
+    bool isMe, {
+    int? postCount,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final muted = Theme.of(context).textTheme.bodySmall;
+    final faculty = [
+      profile.faculty,
+      profile.department,
+    ].where((e) => e != null && e.isNotEmpty).join(' · ');
+
+    return Column(
+      children: [
+        // อวาตาร์: ตัวอักษรแรกของชื่อ (ยังไม่มีรูปโปรไฟล์ — รอทำอัปโหลดรูป)
+        CircleAvatar(
+          radius: 44,
+          backgroundColor: scheme.primary.withOpacity(0.15),
+          child: Text(
+            profile.displayName.isEmpty
+                ? '?'
+                : profile.displayName.characters.first.toUpperCase(),
+            style: TextStyle(fontSize: 34, color: scheme.primary),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                profile.displayName,
+                style: Theme.of(context).textTheme.titleLarge,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (profile.isVerified) ...[
+              const SizedBox(width: 4),
+              Icon(Icons.verified, size: 20, color: scheme.primary),
+            ],
+          ],
+        ),
+        Text('@${profile.username}', style: muted),
+        const SizedBox(height: 8),
+        Chip(
+          label: Text(profile.roleLabel),
+          visualDensity: VisualDensity.compact,
+        ),
+        if (faculty.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(faculty, style: muted, textAlign: TextAlign.center),
+        ],
+        if (profile.bio != null && profile.bio!.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(profile.bio!, textAlign: TextAlign.center),
+        ],
+        const SizedBox(height: 16),
+        // สถิติ: โพสต์ / ผู้ติดตาม / กำลังติดตาม (2 อันหลังแตะดูรายชื่อได้)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            _Stat(label: 'โพสต์', value: postCount?.toString() ?? '-'),
+            _Stat(
+              label: 'ผู้ติดตาม',
+              value: '${profile.followerCount}',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      UserListScreen(userId: profile.id, showFollowers: true),
+                ),
+              ),
+            ),
+            _Stat(
+              label: 'กำลังติดตาม',
+              value: '${profile.followingCount}',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      UserListScreen(userId: profile.id, showFollowers: false),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (isMe)
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => EditProfileScreen(profile: profile),
+                ),
+              ),
+              child: const Text('แก้ไขโปรไฟล์'),
+            ),
+          )
+        else
+          _buildOtherUserButtons(context, ref, profile),
+      ],
+    );
+  }
+
+  /// ปุ่มติดตาม + ส่งข้อความ (เฉพาะโปรไฟล์คนอื่น)
+  Widget _buildOtherUserButtons(
+    BuildContext context,
+    WidgetRef ref,
+    Profile profile,
+  ) {
+    final following = ref.watch(isFollowingProvider(profile.id)).value ?? false;
+    return Row(
+      children: [
+        Expanded(
+          // ยังไม่ติดตาม = ปุ่มสีหลักเต็ม / ติดตามอยู่ = ปุ่มกรอบ (กดอีกทีเพื่อเลิกติดตาม)
+          child: following
+              ? OutlinedButton(
+                  onPressed: () =>
+                      _toggleFollow(context, ref, profile.id, following),
+                  child: const Text('กำลังติดตาม'),
+                )
+              : ElevatedButton(
+                  onPressed: () =>
+                      _toggleFollow(context, ref, profile.id, following),
+                  child: const Text('ติดตาม'),
+                ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => _openChat(context, ref, profile),
+            icon: const Icon(Icons.chat_bubble_outline, size: 18),
+            label: const Text('ส่งข้อความ'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// ตัวเลขสถิติ 1 ช่อง (ตัวเลขใหญ่ + ป้ายเล็กใต้) แตะได้ถ้าส่ง onTap มา
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value, this.onTap});
+
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
