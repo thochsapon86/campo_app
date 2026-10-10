@@ -10,6 +10,16 @@ final postRepositoryProvider = Provider<PostRepository>(
   (ref) => PostRepository(),
 );
 
+/// โพสต์ทั้งหมดของผู้ใช้คนหนึ่ง สำหรับหน้าโปรไฟล์
+/// watch feedProvider ไว้เหมือน postDetailProvider: กด reaction/แก้/ลบ/โพสต์ใหม่
+/// (ซึ่ง invalidate feedProvider อยู่แล้ว) แล้วรายการในโปรไฟล์โหลดใหม่ตามเอง
+final userPostsProvider = FutureProvider.autoDispose.family<List<Post>, String>(
+  (ref, userId) {
+    ref.watch(feedProvider);
+    return ref.watch(postRepositoryProvider).fetchPostsByAuthor(userId);
+  },
+);
+
 /// โพสต์เดียวตาม id สำหรับหน้า PostDetailScreen
 /// watch feedProvider ไว้ด้วย: เมื่อมีการกด reaction/แก้/ลบ (ซึ่งทุกที่จะ
 /// invalidate feedProvider อยู่แล้ว) provider นี้จะโหลดใหม่ตามอัตโนมัติ

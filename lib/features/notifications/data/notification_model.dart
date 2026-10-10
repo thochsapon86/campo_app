@@ -7,6 +7,7 @@ class AppNotification {
   final String? actorName;
   final String? refId; // post id ที่เกี่ยวข้อง (follow = null)
   final String? commentId; // เฉพาะแจ้งเตือนชนิด comment: คอมเมนต์ที่เกิดขึ้น
+  final String? actorId; // ผู้กระทำ — ใช้เปิดโปรไฟล์ตอนแตะแจ้งเตือน "ติดตาม"
   final bool isRead;
   final DateTime createdAt;
 
@@ -18,6 +19,7 @@ class AppNotification {
     this.actorName,
     this.refId,
     this.commentId,
+    this.actorId,
   });
 
   factory AppNotification.fromJson(Map<String, dynamic> json) {
@@ -30,6 +32,7 @@ class AppNotification {
       actorName: profile is Map ? profile['display_name'] as String? : null,
       refId: json['ref_id'] as String?,
       commentId: json['comment_id'] as String?,
+      actorId: json['actor_id'] as String?,
       isRead: (json['is_read'] as bool?) ?? false,
       createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
     );

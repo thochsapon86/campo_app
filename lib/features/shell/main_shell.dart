@@ -6,6 +6,7 @@ import '../auth/application/auth_controller.dart';
 import '../feed/presentation/feed_screen.dart';
 import '../chat/application/chat_providers.dart';
 import '../notifications/application/notification_providers.dart';
+import '../profile/presentation/profile_screen.dart';
 import '../notifications/presentation/notifications_screen.dart';
 import '../post/application/post_providers.dart';
 import '../post/presentation/create_post_screen.dart';
@@ -34,7 +35,8 @@ class _MainShellState extends ConsumerState<MainShell> {
     const FeedScreen(),
     const _PlaceholderTab(icon: Icons.groups_outlined, label: 'กลุ่มวิชา'),
     const NotificationsScreen(),
-    const _ProfileTab(),
+    // แท็บโปรไฟล์จริง (userId ว่าง = โปรไฟล์ตัวเอง) แทน _ProfileTab ชั่วคราวเดิม
+    const ProfileScreen(),
   ];
 
   Future<void> _openCreatePost() async {
