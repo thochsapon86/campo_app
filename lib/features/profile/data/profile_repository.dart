@@ -50,19 +50,21 @@ class ProfileRepository {
   /// ถ้า username ซ้ำกับคนอื่น Postgres จะโยน error code 23505 ให้หน้าจอจับเอง
   Future<void> updateProfile({
     required String displayName,
-    required String username,
+    String? username, // null = ไม่เปลี่ยน username (ไม่ใส่คีย์ลงใน update เลย)
     String? bio,
     String? faculty,
     String? department,
+    String? avatarUrl, // null = ไม่เปลี่ยนรูป (ไม่ใส่คีย์ลงใน update เลย)
   }) async {
     await _client
         .from('profiles')
         .update({
           'display_name': displayName,
-          'username': username,
+          if (username != null) 'username': username,
           'bio': bio,
           'faculty': faculty,
           'department': department,
+          if (avatarUrl != null) 'avatar_url': avatarUrl,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         })
         .eq('id', _myId);

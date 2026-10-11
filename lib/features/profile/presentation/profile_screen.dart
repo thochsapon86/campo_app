@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../shared_widgets/user_avatar.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../chat/application/chat_providers.dart';
 import '../../chat/presentation/chat_screen.dart';
@@ -206,16 +207,11 @@ class ProfileScreen extends ConsumerWidget {
 
     return Column(
       children: [
-        // อวาตาร์: ตัวอักษรแรกของชื่อ (ยังไม่มีรูปโปรไฟล์ — รอทำอัปโหลดรูป)
-        CircleAvatar(
+        // รูปโปรไฟล์ (ไม่มีรูปจะโชว์ตัวอักษรแรกของชื่อแทน)
+        UserAvatar(
+          name: profile.displayName,
+          url: profile.avatarUrl,
           radius: 44,
-          backgroundColor: scheme.primary.withOpacity(0.15),
-          child: Text(
-            profile.displayName.isEmpty
-                ? '?'
-                : profile.displayName.characters.first.toUpperCase(),
-            style: TextStyle(fontSize: 34, color: scheme.primary),
-          ),
         ),
         const SizedBox(height: 12),
         Row(

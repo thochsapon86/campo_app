@@ -5,6 +5,8 @@ class Profile {
   final String id;
   final String username;
   final String displayName;
+  final String?
+  avatarUrl; // public URL รูปโปรไฟล์ใน Storage (null = ยังไม่ตั้งรูป)
   final String? bio;
   final String? faculty; // คณะ
   final String? department; // สาขา/ภาควิชา
@@ -21,6 +23,7 @@ class Profile {
     required this.isVerified,
     required this.followerCount,
     required this.followingCount,
+    this.avatarUrl,
     this.bio,
     this.faculty,
     this.department,
@@ -31,6 +34,7 @@ class Profile {
       id: json['id'] as String,
       username: (json['username'] as String?) ?? '',
       displayName: (json['display_name'] as String?) ?? 'ผู้ใช้',
+      avatarUrl: json['avatar_url'] as String?,
       bio: json['bio'] as String?,
       faculty: json['faculty'] as String?,
       department: json['department'] as String?,

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../shared_widgets/post_images.dart';
+import '../../../shared_widgets/user_avatar.dart';
 import '../../chat/application/chat_providers.dart';
 import '../../chat/presentation/chat_list_screen.dart';
 import '../../post/application/post_providers.dart';
@@ -374,16 +376,10 @@ class PostCard extends ConsumerWidget {
                         : null,
                     child: Row(
                       children: [
-                        CircleAvatar(
-                          backgroundColor: Theme.of(context).colorScheme.primary
-                              .withOpacity(0.2),
-                          child: Text(
-                            // เอาตัวอักษรแรกของชื่อมาโชว์แทนรูปโปรไฟล์ไปก่อน
-                            // (ยังไม่ทำระบบอัปโหลดรูปโปรไฟล์ในรอบนี้)
-                            (post.authorDisplayName?.isNotEmpty ?? false)
-                                ? post.authorDisplayName![0]
-                                : '?',
-                          ),
+                        // รูปโปรไฟล์ผู้โพสต์ (ไม่มีรูปจะโชว์ตัวอักษรแรกของชื่อแทน)
+                        UserAvatar(
+                          name: post.authorDisplayName ?? '',
+                          url: post.authorAvatarUrl,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -428,6 +424,11 @@ class PostCard extends ConsumerWidget {
             const SizedBox(height: 12),
             if (post.content != null && post.content!.isNotEmpty)
               Text(post.content!),
+            // รูปในโพสต์ (ถ้ามี) — 1 รูปภาพใหญ่ / หลายรูปเป็นกริด แตะเพื่อดูเต็มจอ
+            if (post.mediaUrls.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              PostImages(urls: post.mediaUrls),
+            ],
             const SizedBox(height: 12),
             Row(
               children: [

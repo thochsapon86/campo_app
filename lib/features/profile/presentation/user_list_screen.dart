@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared_widgets/user_avatar.dart';
 import '../application/profile_providers.dart';
 import '../data/profile_model.dart';
 import 'profile_screen.dart';
@@ -24,7 +25,6 @@ class UserListScreen extends ConsumerWidget {
     final async = showFollowers
         ? ref.watch(followersProvider(userId))
         : ref.watch(followingProvider(userId));
-    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(title: Text(showFollowers ? 'ผู้ติดตาม' : 'กำลังติดตาม')),
@@ -48,15 +48,7 @@ class UserListScreen extends ConsumerWidget {
             itemBuilder: (context, i) {
               final p = list[i];
               return ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: scheme.primary.withOpacity(0.15),
-                  child: Text(
-                    p.displayName.isEmpty
-                        ? '?'
-                        : p.displayName.characters.first.toUpperCase(),
-                    style: TextStyle(color: scheme.primary),
-                  ),
-                ),
+                leading: UserAvatar(name: p.displayName, url: p.avatarUrl),
                 title: Text(p.displayName),
                 subtitle: Text('@${p.username}'),
                 onTap: () => Navigator.of(context).push(

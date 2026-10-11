@@ -7,6 +7,7 @@ class Post {
   final String id;
   final String authorId;
   final String? authorDisplayName; // มาจากตาราง profiles ที่ join มาด้วย
+  final String? authorAvatarUrl; // รูปโปรไฟล์ผู้โพสต์ (join มาพร้อมชื่อ)
   final String? groupId; // null = โพสต์อยู่ในฟีดหลัก ไม่ใช่ในกลุ่ม
   final String type; // 'text' หรือ 'image' ตาม post_type enum ใน schema
   final String? content;
@@ -32,6 +33,7 @@ class Post {
     required this.commentCount,
     required this.createdAt,
     this.myReaction,
+    this.authorAvatarUrl,
   });
 
   /// สร้าง Post ใหม่จากของเดิม เปลี่ยนแค่ myReaction — ใช้ตอน PostRepository
@@ -41,6 +43,7 @@ class Post {
       id: id,
       authorId: authorId,
       authorDisplayName: authorDisplayName,
+      authorAvatarUrl: authorAvatarUrl,
       groupId: groupId,
       type: type,
       content: content,
@@ -63,16 +66,20 @@ class Post {
   factory Post.fromJson(Map<String, dynamic> json) {
     final profileData = json['profiles'];
     String? displayName;
+    String? avatarUrl;
     if (profileData is Map<String, dynamic>) {
       displayName = profileData['display_name'] as String?;
+      avatarUrl = profileData['avatar_url'] as String?;
     } else if (profileData is List && profileData.isNotEmpty) {
       displayName = profileData.first['display_name'] as String?;
+      avatarUrl = profileData.first['avatar_url'] as String?;
     }
 
     return Post(
       id: json['id'] as String,
       authorId: json['author_id'] as String,
       authorDisplayName: displayName,
+      authorAvatarUrl: avatarUrl,
       groupId: json['group_id'] as String?,
       type: json['type'] as String? ?? 'text',
       content: json['content'] as String?,
