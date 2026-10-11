@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/utils/error_message.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../chat/application/chat_providers.dart';
@@ -39,9 +40,9 @@ class ProfileScreen extends ConsumerWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        // TODO(cleanup): ก่อนส่งงานเอา $e ออก
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('ทำรายการไม่สำเร็จ: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('ทำรายการไม่สำเร็จ: ${friendlyError(e)}')),
+        );
       }
     } finally {
       // สำเร็จหรือไม่ก็โหลดใหม่ ให้หน้าจอตรงกับข้อมูลจริงเสมอ
@@ -71,9 +72,9 @@ class ProfileScreen extends ConsumerWidget {
       ref.invalidate(chatUnreadCountProvider);
     } catch (e) {
       if (context.mounted) {
-        // TODO(cleanup): ก่อนส่งงานเอา $e ออก
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('เปิดแชทไม่สำเร็จ: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('เปิดแชทไม่สำเร็จ: ${friendlyError(e)}')),
+        );
       }
     }
   }
@@ -119,8 +120,10 @@ class ProfileScreen extends ConsumerWidget {
       body: profileAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
-          // TODO(cleanup): ก่อนส่งงานเอา $e ออก
-          child: Text('โหลดโปรไฟล์ไม่สำเร็จ\n$e', textAlign: TextAlign.center),
+          child: Text(
+            'โหลดโปรไฟล์ไม่สำเร็จ\n${friendlyError(e)}',
+            textAlign: TextAlign.center,
+          ),
         ),
         data: (profile) {
           if (profile == null) {
@@ -154,9 +157,8 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   error: (e, _) => Padding(
                     padding: const EdgeInsets.all(24),
-                    // TODO(cleanup): ก่อนส่งงานเอา $e ออก
                     child: Text(
-                      'โหลดโพสต์ไม่สำเร็จ\n$e',
+                      'โหลดโพสต์ไม่สำเร็จ\n${friendlyError(e)}',
                       textAlign: TextAlign.center,
                     ),
                   ),

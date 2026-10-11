@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/utils/error_message.dart';
 import '../application/post_providers.dart';
 import '../data/comment_model.dart';
 
@@ -77,11 +78,10 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
       // อัปเดตตามทันที แม้ว่าหน้าฟีดจะยังเปิดอยู่ข้างหลัง sheet นี้
       ref.invalidate(feedProvider);
     } catch (e) {
-      // DEBUG ชั่วคราว: โชว์ error.toString() ตรงๆ เพื่อหาสาเหตุที่คอมเมนต์
-      // โพสต์คนอื่นไม่ได้ — ลบกลับเป็นข้อความทั่วไปก่อนส่งงานจริง
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('คอมเมนต์ไม่สำเร็จ: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('คอมเมนต์ไม่สำเร็จ: ${friendlyError(e)}')),
+        );
       }
     } finally {
       if (mounted) setState(() => _isSending = false);

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/error_message.dart';
 import '../application/chat_providers.dart';
 import '../data/chat_models.dart';
 
@@ -53,8 +54,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      // TODO(cleanup): ก่อนส่งงานเปลี่ยนเป็นข้อความทั่วไป
-      setState(() => _error = 'ค้นหาไม่สำเร็จ: $e');
+      setState(() => _error = 'ค้นหาไม่สำเร็จ: ${friendlyError(e)}');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

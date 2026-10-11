@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/error_message.dart';
 import '../../feed/presentation/feed_screen.dart' show kReactionEmojis;
 import '../application/post_providers.dart';
 import '../data/reaction_model.dart';
@@ -43,8 +44,10 @@ class _ReactionsSheetState extends ConsumerState<ReactionsSheet> {
         child: async.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(
-            // TODO(cleanup): ก่อนส่งงานเอา $e ออก
-            child: Text('โหลดไม่สำเร็จ\n$e', textAlign: TextAlign.center),
+            child: Text(
+              'โหลดไม่สำเร็จ\n${friendlyError(e)}',
+              textAlign: TextAlign.center,
+            ),
           ),
           data: (all) {
             if (all.isEmpty) {

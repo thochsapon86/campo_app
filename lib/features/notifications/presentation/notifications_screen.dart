@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/error_message.dart';
 import '../../post/presentation/post_detail_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../application/notification_providers.dart';
@@ -81,9 +82,9 @@ class NotificationsScreen extends ConsumerWidget {
       await ref.read(notificationRepositoryProvider).delete(n.id);
     } catch (e) {
       if (context.mounted) {
-        // TODO(cleanup): ก่อนส่งงานเอา $e ออก
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('ลบไม่สำเร็จ: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('ลบไม่สำเร็จ: ${friendlyError(e)}')),
+        );
       }
     } finally {
       // สำเร็จหรือไม่ก็โหลดใหม่ เพื่อให้หน้าจอตรงกับข้อมูลจริงเสมอ
@@ -119,9 +120,9 @@ class NotificationsScreen extends ConsumerWidget {
       await ref.read(notificationRepositoryProvider).deleteAll();
     } catch (e) {
       if (context.mounted) {
-        // TODO(cleanup): ก่อนส่งงานเอา $e ออก
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('ลบไม่สำเร็จ: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('ลบไม่สำเร็จ: ${friendlyError(e)}')),
+        );
       }
     } finally {
       ref.invalidate(notificationsProvider);
@@ -159,9 +160,8 @@ class NotificationsScreen extends ConsumerWidget {
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
-          // TODO(cleanup): ก่อนส่งงานเอา $e ออก
           child: Text(
-            'โหลดแจ้งเตือนไม่สำเร็จ\n$e',
+            'โหลดแจ้งเตือนไม่สำเร็จ\n${friendlyError(e)}',
             textAlign: TextAlign.center,
           ),
         ),

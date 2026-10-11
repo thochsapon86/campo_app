@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/error_message.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/data/profile_model.dart';
@@ -58,8 +59,7 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      // TODO(cleanup): ก่อนส่งงานเปลี่ยนเป็นข้อความทั่วไป
-      setState(() => _error = 'ค้นหาไม่สำเร็จ: $e');
+      setState(() => _error = 'ค้นหาไม่สำเร็จ: ${friendlyError(e)}');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

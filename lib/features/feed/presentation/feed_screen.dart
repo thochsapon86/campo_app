@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/utils/error_message.dart';
 import '../../../shared_widgets/post_images.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../../chat/application/chat_providers.dart';
@@ -107,12 +108,10 @@ class FeedScreen extends ConsumerWidget {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          // แสดง error ให้ผู้ใช้เห็นจริง พร้อมปุ่มลองใหม่ แทนที่จะปล่อยจอขาว
+          // แสดง error ให้ผู้ใช้เห็นพร้อมปุ่มลองใหม่ แทนที่จะปล่อยจอขาว
           // หรือ crash เงียบๆ (เช่น ตอน network หลุดระหว่างโหลดฟีด)
-          //
-          // DEBUG ชั่วคราว: โชว์ error.toString() ตรงๆ บนจอ เพื่อหาสาเหตุ
-          // ตอนกำลังพัฒนา — ต้องลบ/ซ่อนออกก่อนส่งงานจริง เพราะไม่ควรโชว์
-          // รายละเอียด exception ดิบๆ ให้ผู้ใช้ทั่วไปเห็น
+          // ข้อความที่โชว์ผ่าน friendlyError เป็นภาษาไทยที่ผู้ใช้อ่านเข้าใจ
+          // (รายละเอียดดิบพิมพ์ลง Debug Console เท่านั้น)
           error: (error, stackTrace) => ListView(
             children: [
               const SizedBox(height: 80),
@@ -123,9 +122,12 @@ class FeedScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Text(
-                  error.toString(),
+                  friendlyError(error),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12, color: Colors.red),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
                 ),
               ),
               const SizedBox(height: 8),
@@ -231,11 +233,10 @@ class PostCard extends ConsumerWidget {
       }
       ref.invalidate(feedProvider);
     } catch (e) {
-      // DEBUG ชั่วคราว: โชว์ error.toString() ตรงๆ — ลบกลับเป็นข้อความ
-      // ทั่วไปก่อนส่งงานจริง
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('กด reaction ไม่สำเร็จ: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('กด reaction ไม่สำเร็จ: ${friendlyError(e)}')),
+        );
       }
     }
   }
@@ -291,8 +292,9 @@ class PostCard extends ConsumerWidget {
       ref.invalidate(feedProvider);
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('กด reaction ไม่สำเร็จ: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('กด reaction ไม่สำเร็จ: ${friendlyError(e)}')),
+        );
       }
     }
   }

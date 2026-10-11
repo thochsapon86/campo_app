@@ -21,16 +21,6 @@ class NotificationRepository {
     return rows.map(AppNotification.fromJson).toList();
   }
 
-  /// สตรีมจำนวนแจ้งเตือนที่ยังไม่อ่าน (Realtime) ใช้ทำป้ายตัวเลขบนแท็บ
-  /// และใช้เป็นสัญญาณให้หน้ารายการโหลดใหม่เมื่อมีแจ้งเตือนเข้า
-  Stream<int> watchUnreadCount() {
-    return _client
-        .from('notifications')
-        .stream(primaryKey: ['id'])
-        .eq('user_id', _myId)
-        .map((rows) => rows.where((r) => r['is_read'] == false).length);
-  }
-
   Future<void> markAsRead(String id) async {
     await _client.from('notifications').update({'is_read': true}).eq('id', id);
   }

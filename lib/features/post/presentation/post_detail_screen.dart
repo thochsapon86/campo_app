@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/utils/error_message.dart';
 import '../../feed/presentation/feed_screen.dart' show PostCard;
 import '../application/post_providers.dart';
 import 'comments_sheet.dart';
@@ -58,8 +59,10 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
-          // TODO(cleanup): ก่อนส่งงานเอา $e ออก
-          child: Text('โหลดโพสต์ไม่สำเร็จ\n$e', textAlign: TextAlign.center),
+          child: Text(
+            'โหลดโพสต์ไม่สำเร็จ\n${friendlyError(e)}',
+            textAlign: TextAlign.center,
+          ),
         ),
         data: (post) {
           // null = ไม่พบโพสต์ (เจ้าของลบไปแล้ว หรือเราเพิ่งลบเองจากหน้านี้)
