@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../auth/application/auth_controller.dart';
 import '../feed/presentation/feed_screen.dart';
 import '../chat/application/chat_providers.dart';
 import '../notifications/application/notification_providers.dart';
@@ -191,35 +190,6 @@ class _PlaceholderTab extends StatelessWidget {
             Icon(icon, size: 48, color: Theme.of(context).colorScheme.primary),
             const SizedBox(height: 12),
             Text('$label — เร็วๆ นี้'),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// แท็บโปรไฟล์ชั่วคราว — มีแค่ปุ่มออกจากระบบไว้ทดสอบ flow logout
-/// (จะแทนที่ด้วยหน้าโปรไฟล์เต็มรูปแบบตาม mockup_profile.png ในรอบถัดไป)
-class _ProfileTab extends ConsumerWidget {
-  const _ProfileTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final repository = ref.watch(authRepositoryProvider);
-    final email = repository.currentUser?.email ?? '';
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('โปรไฟล์')),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(email),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () => repository.signOut(),
-              child: const Text('ออกจากระบบ'),
-            ),
           ],
         ),
       ),

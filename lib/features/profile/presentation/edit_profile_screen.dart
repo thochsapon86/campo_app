@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/utils/error_message.dart';
 import '../../../data/storage_repository.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../../post/application/post_providers.dart';
@@ -136,18 +137,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       setState(
         () => _error = e.code == '23505'
             ? 'username นี้ถูกใช้แล้ว กรุณาเลือกชื่ออื่น'
-            // TODO(cleanup): ก่อนส่งงานเปลี่ยนเป็นข้อความทั่วไป
-            : 'บันทึกไม่สำเร็จ: ${e.message}',
+            : 'บันทึกไม่สำเร็จ: ${friendlyError(e)}',
       );
     } on StorageException catch (e) {
-      // error จากการอัปโหลดรูปขึ้น Storage (เช่น ยังไม่ได้รัน week4_storage.sql
-      // ทำให้ไม่มี bucket หรือ policy บล็อก, ไฟล์ใหญ่เกิน, ชนิดไฟล์ไม่ถูกต้อง)
-      // TODO(cleanup): ก่อนส่งงานเปลี่ยนเป็นข้อความทั่วไป
-      setState(() => _error = 'อัปโหลดรูปไม่สำเร็จ: ${e.message}');
+      // error จากการอัปโหลดรูปขึ้น Storage (เช่น ไฟล์ใหญ่เกิน, ชนิดไฟล์ไม่ถูกต้อง)
+      setState(() => _error = 'อัปโหลดรูปไม่สำเร็จ: ${friendlyError(e)}');
     } catch (e) {
-      // TODO(cleanup): ก่อนส่งงานเปลี่ยนเป็น 'บันทึกไม่สำเร็จ กรุณาลองใหม่'
-      // (โชว์ error จริงไว้ก่อน จะได้รู้สาเหตุแทนข้อความกว้างๆ)
-      setState(() => _error = 'บันทึกไม่สำเร็จ: $e');
+      // รายละเอียดจริงของ error พิมพ์ลง Debug Console โดย friendlyError อยู่แล้ว
+      setState(() => _error = 'บันทึกไม่สำเร็จ: ${friendlyError(e)}');
     } finally {
       if (mounted) setState(() => _saving = false);
     }

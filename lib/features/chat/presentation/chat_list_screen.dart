@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/error_message.dart';
 import '../application/chat_providers.dart';
 import '../data/chat_models.dart';
 import 'chat_screen.dart';
@@ -26,9 +27,9 @@ class ChatListScreen extends ConsumerWidget {
       await _openRoom(context, ref, convId, user.displayName);
     } catch (e) {
       if (!context.mounted) return;
-      // TODO(cleanup): ก่อนส่งงานให้เปลี่ยนเป็นข้อความทั่วไป ไม่โชว์ error ดิบ
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('เปิดแชทไม่สำเร็จ: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('เปิดแชทไม่สำเร็จ: ${friendlyError(e)}')),
+      );
     }
   }
 
@@ -66,10 +67,12 @@ class ChatListScreen extends ConsumerWidget {
       body: convs.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
-          // TODO(cleanup): ก่อนส่งงานเอา $e ออก
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text('โหลดแชทไม่สำเร็จ\n$e', textAlign: TextAlign.center),
+            child: Text(
+              'โหลดแชทไม่สำเร็จ\n${friendlyError(e)}',
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
         data: (list) {

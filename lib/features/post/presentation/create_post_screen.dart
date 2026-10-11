@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/utils/error_message.dart';
 import '../../../data/storage_repository.dart';
 import '../application/post_providers.dart';
 
@@ -96,8 +97,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
     } catch (e) {
       setState(() {
         _isSubmitting = false;
-        // TODO(cleanup): ก่อนส่งงานเอา $e ออก (โชว์ไว้ช่วยหาสาเหตุตอนพัฒนา)
-        _errorMessage = 'โพสต์ไม่สำเร็จ: $e';
+        _errorMessage = 'โพสต์ไม่สำเร็จ: ${friendlyError(e)}';
       });
     }
   }

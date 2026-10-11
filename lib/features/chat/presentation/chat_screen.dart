@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/utils/error_message.dart';
 import '../application/chat_providers.dart';
 import '../data/chat_models.dart';
 
@@ -49,9 +50,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _controller.clear(); // ล้างช่องพิมพ์เฉพาะเมื่อส่งสำเร็จ
     } catch (e) {
       if (!mounted) return;
-      // TODO(cleanup): ก่อนส่งงานเปลี่ยนเป็นข้อความทั่วไป
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('ส่งไม่สำเร็จ: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ส่งไม่สำเร็จ: ${friendlyError(e)}')),
+      );
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -79,9 +80,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             child: messages.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(
-                // TODO(cleanup): ก่อนส่งงานเอา $e ออก
                 child: Text(
-                  'โหลดข้อความไม่สำเร็จ\n$e',
+                  'โหลดข้อความไม่สำเร็จ\n${friendlyError(e)}',
                   textAlign: TextAlign.center,
                 ),
               ),
