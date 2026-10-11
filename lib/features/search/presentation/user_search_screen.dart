@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared_widgets/user_avatar.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/data/profile_model.dart';
 import '../../profile/presentation/profile_screen.dart';
@@ -99,15 +100,7 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
               itemBuilder: (context, i) {
                 final p = _results[i];
                 return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: scheme.primary.withOpacity(0.15),
-                    child: Text(
-                      p.displayName.isEmpty
-                          ? '?'
-                          : p.displayName.characters.first.toUpperCase(),
-                      style: TextStyle(color: scheme.primary),
-                    ),
-                  ),
+                  leading: UserAvatar(name: p.displayName, url: p.avatarUrl),
                   title: Row(
                     children: [
                       Flexible(child: Text(p.displayName)),

@@ -1,13 +1,23 @@
 // วางไฟล์นี้ที่: lib/features/post/presentation/create_post_screen.dart
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
+import '../../../data/storage_repository.dart';
 import '../application/post_providers.dart';
 
-/// หน้าสร้างโพสต์ใหม่ — รอบนี้รองรับแค่ข้อความล้วน (ยังไม่มีรูปภาพ)
-/// ตาม mockup_post.png แต่ตัดปุ่ม "รูปภาพ", "คลิปสั้น", "แท็ก" ออกไปก่อน
-/// เพราะยังไม่ได้ทำฟีเจอร์เหล่านั้น ใส่กลับมาทีหลังได้ง่ายเพราะ UI
-/// โครงเดียวกัน
+/// รูปที่เลือกไว้ 1 รูป: เก็บทั้ง XFile (ไว้อัปโหลด) และ bytes (ไว้แสดงตัวอย่าง)
+/// ใช้ Image.memory กับ bytes เพราะทำงานได้ทั้งมือถือและเว็บเหมือนกัน
+class _PickedImage {
+  _PickedImage(this.file, this.bytes);
+  final XFile file;
+  final Uint8List bytes;
+}
+
+/// หน้าสร้างโพสต์ใหม่ — ข้อความ และ/หรือ รูปภาพสูงสุด 4 รูป
+/// (คลิปสั้น/แท็ก ยังตัดออกจาก MVP)
 class CreatePostScreen extends ConsumerStatefulWidget {
   const CreatePostScreen({super.key});
 
@@ -16,7 +26,11 @@ class CreatePostScreen extends ConsumerStatefulWidget {
 }
 
 class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
+  static const _maxImages = 4;
+
   final _contentController = TextEditingController();
+  final _picker = ImagePicker();
+  final List<_PickedImage> _images = [];
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -26,10 +40,34 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
     super.dispose();
   }
 
+  /// เปิดแกลเลอรีให้เลือกรูป (เลือกได้หลายรูปรวมกันไม่เกิน _maxImages)
+  /// maxWidth/imageQuality ย่อรูปก่อนอัปโหลด ประหยัดเน็ตและพื้นที่ Storage
+  Future<void> _pickImages() async {
+    final remaining = _maxImages - _images.length;
+    if (remaining <= 0) return;
+
+    final files = await _picker.pickMultiImage(
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
+    if (files.isEmpty) return;
+
+    final added = <_PickedImage>[];
+    for (final f in files.take(remaining)) {
+      added.add(_PickedImage(f, await f.readAsBytes()));
+    }
+    if (!mounted) return;
+    setState(() {
+      _images.addAll(added);
+      _errorMessage = null;
+    });
+  }
+
   Future<void> _submit() async {
     final content = _contentController.text.trim();
-    if (content.isEmpty) {
-      setState(() => _errorMessage = 'กรุณาพิมพ์ข้อความก่อนโพสต์');
+    // ต้องมีอย่างน้อยข้อความหรือรูปอย่างใดอย่างหนึ่ง
+    if (content.isEmpty && _images.isEmpty) {
+      setState(() => _errorMessage = 'กรุณาพิมพ์ข้อความหรือเลือกรูปก่อนโพสต์');
       return;
     }
 
@@ -39,19 +77,27 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
     });
 
     try {
-      await ref.read(postRepositoryProvider).createTextPost(content: content);
-      // เช็ค mounted ก่อนใช้ context เสมอ หลัง await เพราะผู้ใช้อาจกดปิด
-      // หน้าจอนี้ไปแล้วระหว่างรอ Supabase ตอบกลับ
+      // 1) อัปโหลดรูปทีละรูปขึ้น Storage ได้ public URL กลับมา
+      final storage = ref.read(storageRepositoryProvider);
+      final urls = <String>[];
+      for (final img in _images) {
+        urls.add(await storage.uploadPostImage(img.file));
+      }
+
+      // 2) สร้างโพสต์ โดยเก็บ URL รูปไว้ในคอลัมน์ media_urls
+      await ref
+          .read(postRepositoryProvider)
+          .createPost(content: content, imageUrls: urls);
+
       if (mounted) {
         // ส่งค่า true กลับไปบอกหน้าฟีดว่า "สร้างสำเร็จ ให้โหลดใหม่"
         Navigator.of(context).pop(true);
       }
     } catch (e) {
-      // ครอบคลุม error ทุกแบบที่อาจเกิด เช่น network หลุด, RLS บล็อก
-      // (ถ้า policy ยังไม่ครบแบบที่เคยพลาดตอนทำ profiles)
       setState(() {
         _isSubmitting = false;
-        _errorMessage = 'โพสต์ไม่สำเร็จ กรุณาลองใหม่';
+        // TODO(cleanup): ก่อนส่งงานเอา $e ออก (โชว์ไว้ช่วยหาสาเหตุตอนพัฒนา)
+        _errorMessage = 'โพสต์ไม่สำเร็จ: $e';
       });
     }
   }
@@ -100,6 +146,61 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   border: InputBorder.none,
                 ),
               ),
+            ),
+            // แถบตัวอย่างรูปที่เลือก มีปุ่ม x มุมขวาบนของแต่ละรูปไว้ลบออก
+            if (_images.isNotEmpty) ...[
+              SizedBox(
+                height: 90,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _images.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, i) => Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.memory(
+                          _images[i].bytes,
+                          width: 90,
+                          height: 90,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      Positioned(
+                        top: 2,
+                        right: 2,
+                        child: InkWell(
+                          onTap: _isSubmitting
+                              ? null
+                              : () => setState(() => _images.removeAt(i)),
+                          child: const CircleAvatar(
+                            radius: 11,
+                            backgroundColor: Colors.black54,
+                            child: Icon(
+                              Icons.close,
+                              size: 14,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            // แถบเครื่องมือด้านล่าง: ปุ่มเลือกรูป + จำนวนรูปที่เลือกแล้ว
+            Row(
+              children: [
+                TextButton.icon(
+                  onPressed: (_isSubmitting || _images.length >= _maxImages)
+                      ? null
+                      : _pickImages,
+                  icon: const Icon(Icons.image_outlined),
+                  label: Text('รูปภาพ (${_images.length}/$_maxImages)'),
+                ),
+              ],
             ),
             if (_errorMessage != null) ...[
               const SizedBox(height: 8),

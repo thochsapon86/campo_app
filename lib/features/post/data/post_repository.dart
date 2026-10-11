@@ -25,7 +25,7 @@ class PostRepository {
     // เพราะไม่รู้ว่าจะ join เส้นทางไหน
     final response = await _client
         .from('posts')
-        .select('*, profiles!posts_author_id_fkey(display_name)')
+        .select('*, profiles!posts_author_id_fkey(display_name, avatar_url)')
         .filter('group_id', 'is', null)
         .order('created_at', ascending: false);
 
@@ -67,7 +67,7 @@ class PostRepository {
   Future<List<Post>> fetchPostsByAuthor(String userId) async {
     final response = await _client
         .from('posts')
-        .select('*, profiles!posts_author_id_fkey(display_name)')
+        .select('*, profiles!posts_author_id_fkey(display_name, avatar_url)')
         .eq('author_id', userId)
         .filter('group_id', 'is', null)
         .order('created_at', ascending: false);
@@ -84,7 +84,7 @@ class PostRepository {
   Future<Post?> fetchPost(String postId) async {
     final row = await _client
         .from('posts')
-        .select('*, profiles!posts_author_id_fkey(display_name)')
+        .select('*, profiles!posts_author_id_fkey(display_name, avatar_url)')
         .eq('id', postId)
         .maybeSingle();
     if (row == null) return null;
@@ -182,6 +182,26 @@ class PostRepository {
   /// เป็นตัวป้องกันหลักไม่ให้ลบโพสต์ของคนอื่นได้
   Future<void> deletePost(String postId) async {
     await _client.from('posts').delete().eq('id', postId);
+  }
+
+  /// สร้างโพสต์ใหม่ในฟีดหลัก ข้อความและ/หรือรูป
+  /// imageUrls คือ public URL ที่อัปโหลดขึ้น Storage เสร็จแล้ว (ดู StorageRepository)
+  /// มีรูป -> type = 'image' / ไม่มีรูป -> 'text' (ตาม post_type enum)
+  Future<void> createPost({
+    required String content,
+    List<String> imageUrls = const [],
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('ยังไม่ได้เข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่');
+    }
+    await _client.from('posts').insert({
+      'author_id': userId,
+      'type': imageUrls.isEmpty ? 'text' : 'image',
+      // โพสต์รูปล้วนอาจไม่มีข้อความ เก็บเป็น null แทนสตริงว่าง
+      'content': content.isEmpty ? null : content,
+      'media_urls': imageUrls,
+    });
   }
 
   /// สร้างโพสต์ข้อความใหม่ในฟีดหลัก
