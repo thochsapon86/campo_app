@@ -5,6 +5,8 @@ class ChatConversation {
   final String id;
   final String otherUserId;
   final String otherDisplayName;
+  final String? otherAvatarUrl; // รูปโปรไฟล์อีกฝ่าย (null = ใช้ตัวอักษรแทน)
+  final String? nickname; // ชื่อเล่นที่เราตั้งให้อีกฝ่าย (null = ยังไม่ตั้ง)
   final String? lastMessage;
   final DateTime? lastMessageAt;
   final bool hasUnread;
@@ -13,10 +15,17 @@ class ChatConversation {
     required this.id,
     required this.otherUserId,
     required this.otherDisplayName,
+    this.otherAvatarUrl,
+    this.nickname,
     this.lastMessage,
     this.lastMessageAt,
     this.hasUnread = false,
   });
+
+  /// ชื่อที่ใช้แสดง: ชื่อเล่นถ้าตั้งไว้ ไม่งั้นใช้ชื่อจริงที่อีกฝ่ายตั้ง
+  String get title => (nickname != null && nickname!.trim().isNotEmpty)
+      ? nickname!
+      : otherDisplayName;
 
   /// แปลง JSON ที่ฟังก์ชัน SQL คืนมา (ชื่อ key ตรงกับคอลัมน์ที่ returns table)
   factory ChatConversation.fromJson(Map<String, dynamic> json) {
@@ -24,6 +33,8 @@ class ChatConversation {
       id: json['conversation_id'] as String,
       otherUserId: json['other_user_id'] as String,
       otherDisplayName: (json['other_display_name'] as String?) ?? 'ผู้ใช้',
+      otherAvatarUrl: json['other_avatar_url'] as String?,
+      nickname: json['partner_nickname'] as String?,
       lastMessage: json['last_message'] as String?,
       lastMessageAt: json['last_message_at'] == null
           ? null
@@ -66,14 +77,21 @@ class ChatUser {
   final String id;
   final String displayName;
   final String? username;
+  final String? avatarUrl;
 
-  const ChatUser({required this.id, required this.displayName, this.username});
+  const ChatUser({
+    required this.id,
+    required this.displayName,
+    this.username,
+    this.avatarUrl,
+  });
 
   factory ChatUser.fromJson(Map<String, dynamic> json) {
     return ChatUser(
       id: json['id'] as String,
       displayName: (json['display_name'] as String?) ?? 'ผู้ใช้',
       username: json['username'] as String?,
+      avatarUrl: json['avatar_url'] as String?,
     );
   }
 }

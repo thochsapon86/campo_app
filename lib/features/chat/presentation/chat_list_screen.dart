@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/error_message.dart';
+import '../../../shared_widgets/user_avatar.dart';
 import '../application/chat_providers.dart';
 import '../data/chat_models.dart';
 import 'chat_screen.dart';
@@ -24,7 +25,14 @@ class ChatListScreen extends ConsumerWidget {
           .read(chatRepositoryProvider)
           .getOrCreateConversation(user.id);
       if (!context.mounted) return;
-      await _openRoom(context, ref, convId, user.displayName);
+      await _openRoom(
+        context,
+        ref,
+        convId,
+        user.id,
+        user.displayName,
+        user.avatarUrl,
+      );
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -38,12 +46,20 @@ class ChatListScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     String conversationId,
+    String otherUserId,
     String title,
-  ) async {
+    String? avatarUrl, {
+    String? nickname,
+  }) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            ChatScreen(conversationId: conversationId, title: title),
+        builder: (_) => ChatScreen(
+          conversationId: conversationId,
+          otherUserId: otherUserId,
+          title: title,
+          avatarUrl: avatarUrl,
+          nickname: nickname,
+        ),
       ),
     );
     ref.invalidate(conversationsProvider);
@@ -93,17 +109,9 @@ class ChatListScreen extends ConsumerWidget {
               itemBuilder: (context, i) {
                 final c = list[i];
                 return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: scheme.primary.withOpacity(0.15),
-                    child: Text(
-                      c.otherDisplayName.isEmpty
-                          ? '?'
-                          : c.otherDisplayName.characters.first.toUpperCase(),
-                      style: TextStyle(color: scheme.primary),
-                    ),
-                  ),
+                  leading: UserAvatar(name: c.title, url: c.otherAvatarUrl),
                   title: Text(
-                    c.otherDisplayName,
+                    c.title,
                     style: TextStyle(
                       fontWeight: c.hasUnread
                           ? FontWeight.bold
@@ -119,8 +127,15 @@ class ChatListScreen extends ConsumerWidget {
                   trailing: c.hasUnread
                       ? Icon(Icons.circle, size: 10, color: scheme.primary)
                       : null,
-                  onTap: () =>
-                      _openRoom(context, ref, c.id, c.otherDisplayName),
+                  onTap: () => _openRoom(
+                    context,
+                    ref,
+                    c.id,
+                    c.otherUserId,
+                    c.otherDisplayName,
+                    c.otherAvatarUrl,
+                    nickname: c.nickname,
+                  ),
                 );
               },
             ),

@@ -18,6 +18,28 @@ class ChatRepository {
         .toList();
   }
 
+  /// ชื่อเล่นที่เราตั้งให้อีกฝ่ายในห้องนี้ (null = ยังไม่ตั้ง)
+  Future<String?> fetchNickname(String conversationId) async {
+    final row = await _client
+        .from('conversation_participants')
+        .select('partner_nickname')
+        .eq('conversation_id', conversationId)
+        .eq('user_id', _myId)
+        .maybeSingle();
+    return row?['partner_nickname'] as String?;
+  }
+
+  /// ตั้ง/ล้างชื่อเล่น (ส่ง null หรือข้อความว่าง = ล้าง) แก้ได้เฉพาะแถวของเราเอง
+  /// (RLS participants_update_own) และชื่อเล่นเห็นเฉพาะเรา อีกฝ่ายไม่เห็น
+  Future<void> setNickname(String conversationId, String? nickname) async {
+    final n = nickname?.trim();
+    await _client
+        .from('conversation_participants')
+        .update({'partner_nickname': (n == null || n.isEmpty) ? null : n})
+        .eq('conversation_id', conversationId)
+        .eq('user_id', _myId);
+  }
+
   /// เปิดห้องกับอีกฝ่าย ถ้าไม่เคยคุยกันจะสร้างห้องใหม่ให้ แล้วคืน id ห้อง
   /// สร้างผ่าน RPC เท่านั้น เพราะตารางห้อง/สมาชิกไม่มี insert policy ให้ client
   Future<String> getOrCreateConversation(String otherUserId) async {
@@ -71,7 +93,7 @@ class ChatRepository {
 
     final rows = await _client
         .from('profiles')
-        .select('id, display_name, username')
+        .select('id, display_name, username, avatar_url')
         .or('display_name.ilike.%$q%,username.ilike.%$q%')
         .neq('id', _myId)
         .limit(20);
