@@ -79,6 +79,23 @@ class PostRepository {
     return posts.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
   }
 
+  /// ดึงโพสต์ทั้งหมดในกลุ่มหนึ่ง (ใหม่สุดก่อน) พร้อมสถานะ reaction ของเรา
+  /// ใช้ในหน้ากลุ่ม — ฟีดหลักไม่แสดงโพสต์เหล่านี้ เพราะ fetchFeed กรอง
+  /// group_id is null ไว้
+  Future<List<Post>> fetchGroupPosts(String groupId) async {
+    final response = await _client
+        .from('posts')
+        .select('*, profiles!posts_author_id_fkey(display_name, avatar_url)')
+        .eq('group_id', groupId)
+        .order('created_at', ascending: false);
+
+    final posts = (response as List)
+        .map((row) => Post.fromJson(row as Map<String, dynamic>))
+        .toList();
+    final mine = await _fetchMyReactions(posts.map((p) => p.id).toList());
+    return posts.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
+  }
+
   /// ดึงโพสต์เดียวตาม id (ใช้ในหน้ารายละเอียดโพสต์ที่เปิดจากแจ้งเตือน)
   /// คืน null ถ้าไม่พบ เช่น โพสต์ถูกลบไปแล้ว
   Future<Post?> fetchPost(String postId) async {
@@ -187,9 +204,13 @@ class PostRepository {
   /// สร้างโพสต์ใหม่ในฟีดหลัก ข้อความและ/หรือรูป
   /// imageUrls คือ public URL ที่อัปโหลดขึ้น Storage เสร็จแล้ว (ดู StorageRepository)
   /// มีรูป -> type = 'image' / ไม่มีรูป -> 'text' (ตาม post_type enum)
+  ///
+  /// groupId: ส่งมาเมื่อโพสต์ในกลุ่ม (null = ฟีดหลัก) — RLS ใน DB ตรวจให้ว่า
+  /// ต้องเป็นสมาชิกกลุ่มนั้นจริงถึงจะโพสต์ได้
   Future<void> createPost({
     required String content,
     List<String> imageUrls = const [],
+    String? groupId,
   }) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
@@ -201,6 +222,7 @@ class PostRepository {
       // โพสต์รูปล้วนอาจไม่มีข้อความ เก็บเป็น null แทนสตริงว่าง
       'content': content.isEmpty ? null : content,
       'media_urls': imageUrls,
+      'group_id': groupId, // null = ฟีดหลัก
     });
   }
 

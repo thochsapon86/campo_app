@@ -20,7 +20,11 @@ class _PickedImage {
 /// หน้าสร้างโพสต์ใหม่ — ข้อความ และ/หรือ รูปภาพสูงสุด 4 รูป
 /// (คลิปสั้น/แท็ก ยังตัดออกจาก MVP)
 class CreatePostScreen extends ConsumerStatefulWidget {
-  const CreatePostScreen({super.key});
+  const CreatePostScreen({super.key, this.groupId, this.groupName});
+
+  /// ถ้าส่งมา = โพสต์เข้ากลุ่มนี้ (ไม่ส่ง = ฟีดหลัก)
+  final String? groupId;
+  final String? groupName;
 
   @override
   ConsumerState<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -88,7 +92,11 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
       // 2) สร้างโพสต์ โดยเก็บ URL รูปไว้ในคอลัมน์ media_urls
       await ref
           .read(postRepositoryProvider)
-          .createPost(content: content, imageUrls: urls);
+          .createPost(
+            content: content,
+            imageUrls: urls,
+            groupId: widget.groupId,
+          );
 
       if (mounted) {
         // ส่งค่า true กลับไปบอกหน้าฟีดว่า "สร้างสำเร็จ ให้โหลดใหม่"
@@ -133,7 +141,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('โพสต์ใน: ฟีดรวม'),
+            Text('โพสต์ใน: ${widget.groupName ?? 'ฟีดรวม'}'),
             const SizedBox(height: 12),
             Expanded(
               child: TextField(

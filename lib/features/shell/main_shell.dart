@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../feed/presentation/feed_screen.dart';
+import '../group_page/presentation/groups_screen.dart';
 import '../chat/application/chat_providers.dart';
 import '../notifications/application/notification_providers.dart';
 import '../profile/presentation/profile_screen.dart';
@@ -32,7 +33,8 @@ class _MainShellState extends ConsumerState<MainShell> {
   // ทั่วไปที่กลับมาแท็บเดิมแล้วอยู่ตำแหน่งเดิม
   late final List<Widget> _tabs = [
     const FeedScreen(),
-    const _PlaceholderTab(icon: Icons.groups_outlined, label: 'กลุ่มวิชา'),
+    // แท็บกลุ่มวิชาจริง (รายการกลุ่มของฉัน + ค้นหา/สร้างกลุ่ม)
+    const GroupsScreen(),
     const NotificationsScreen(),
     // แท็บโปรไฟล์จริง (userId ว่าง = โปรไฟล์ตัวเอง) แทน _ProfileTab ชั่วคราวเดิม
     const ProfileScreen(),
@@ -164,32 +166,6 @@ class _NavBarItem extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(label, style: TextStyle(color: color, fontSize: 11)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// แท็บชั่วคราวสำหรับฟีเจอร์ที่ยังไม่ได้ทำ (กลุ่มวิชา, แจ้งเตือน)
-/// ลบทิ้งทีละแท็บเมื่อทำฟีเจอร์จริงเสร็จแล้ว
-class _PlaceholderTab extends StatelessWidget {
-  const _PlaceholderTab({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(label)),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 48, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 12),
-            Text('$label — เร็วๆ นี้'),
           ],
         ),
       ),
