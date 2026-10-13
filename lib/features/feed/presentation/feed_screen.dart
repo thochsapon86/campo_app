@@ -13,6 +13,7 @@ import '../../post/data/post_model.dart';
 import '../../post/presentation/comments_sheet.dart';
 import '../../post/presentation/reactions_sheet.dart';
 import '../../profile/presentation/profile_screen.dart';
+import '../../report/presentation/report_dialog.dart';
 import '../../search/presentation/user_search_screen.dart';
 
 /// แปลงชนิด reaction (ตรงกับ reaction_type enum ใน schema) เป็น emoji
@@ -419,6 +420,20 @@ class PostCard extends ConsumerWidget {
                     itemBuilder: (context) => const [
                       PopupMenuItem(value: 'edit', child: Text('แก้ไข')),
                       PopupMenuItem(value: 'delete', child: Text('ลบ')),
+                    ],
+                  )
+                // โพสต์ของคนอื่น: เมนู ⋮ มีแค่ "รายงานโพสต์"
+                else
+                  PopupMenuButton<String>(
+                    tooltip: 'เมนูโพสต์',
+                    onSelected: (value) {
+                      if (value == 'report') reportPost(context, ref, post.id);
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(
+                        value: 'report',
+                        child: Text('รายงานโพสต์'),
+                      ),
                     ],
                   ),
               ],
