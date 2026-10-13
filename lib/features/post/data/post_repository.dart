@@ -257,7 +257,7 @@ class PostRepository {
   Future<List<Comment>> fetchComments(String postId) async {
     final response = await _client
         .from('comments')
-        .select('*, profiles!comments_author_id_fkey(display_name)')
+        .select('*, profiles!comments_author_id_fkey(display_name, avatar_url)')
         .eq('post_id', postId)
         .order('created_at', ascending: true);
 

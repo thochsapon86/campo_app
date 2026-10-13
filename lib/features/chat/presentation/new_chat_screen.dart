@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/error_message.dart';
+import '../../../shared_widgets/user_avatar.dart';
 import '../application/chat_providers.dart';
 import '../data/chat_models.dart';
 
@@ -90,15 +91,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
               itemBuilder: (_, i) {
                 final u = _results[i];
                 return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: scheme.primary.withOpacity(0.15),
-                    child: Text(
-                      u.displayName.isEmpty
-                          ? '?'
-                          : u.displayName.characters.first.toUpperCase(),
-                      style: TextStyle(color: scheme.primary),
-                    ),
-                  ),
+                  leading: UserAvatar(name: u.displayName, url: u.avatarUrl),
                   title: Text(u.displayName),
                   subtitle: u.username == null ? null : Text('@${u.username}'),
                   onTap: () => Navigator.of(context).pop(u),

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/error_message.dart';
+import '../../../shared_widgets/user_avatar.dart';
+import '../../profile/presentation/profile_screen.dart';
 import '../application/post_providers.dart';
 import '../data/comment_model.dart';
 
@@ -171,6 +173,12 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
     }
   }
 
+  /// เปิดโปรไฟล์ของผู้คอมเมนต์ (ปิดแผงคอมเมนต์ไม่ได้ปิด กดย้อนกลับแล้วกลับมาที่คอมเมนต์เดิม)
+  void _openProfile(BuildContext context, String userId) {
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)));
+  }
+
   String _timeAgo(DateTime time) {
     final diff = DateTime.now().difference(time);
     if (diff.inMinutes < 1) return 'เมื่อสักครู่';
@@ -274,18 +282,15 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              CircleAvatar(
-                                radius: 16,
-                                backgroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .primary
-                                    .withOpacity(0.2),
-                                child: Text(
-                                  (comment.authorDisplayName?.isNotEmpty ??
-                                          false)
-                                      ? comment.authorDisplayName![0]
-                                      : '?',
-                                  style: const TextStyle(fontSize: 12),
+                              // รูปโปรไฟล์ผู้คอมเมนต์ (ไม่มีรูป -> ตัวอักษรแรกของชื่อ)
+                              InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () =>
+                                    _openProfile(context, comment.authorId),
+                                child: UserAvatar(
+                                  name: comment.authorDisplayName ?? '',
+                                  url: comment.authorAvatarUrl,
+                                  radius: 16,
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -293,11 +298,18 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      comment.authorDisplayName ?? 'ผู้ใช้',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13,
+                                    // แตะชื่อ = เปิดโปรไฟล์ผู้คอมเมนต์เช่นกัน
+                                    InkWell(
+                                      onTap: () => _openProfile(
+                                        context,
+                                        comment.authorId,
+                                      ),
+                                      child: Text(
+                                        comment.authorDisplayName ?? 'ผู้ใช้',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(height: 2),

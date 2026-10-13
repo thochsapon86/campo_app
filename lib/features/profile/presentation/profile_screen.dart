@@ -65,8 +65,12 @@ class ProfileScreen extends ConsumerWidget {
       if (!context.mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) =>
-              ChatScreen(conversationId: convId, title: profile.displayName),
+          builder: (_) => ChatScreen(
+            conversationId: convId,
+            otherUserId: profile.id,
+            title: profile.displayName,
+            avatarUrl: profile.avatarUrl,
+          ),
         ),
       );
       ref.invalidate(chatUnreadCountProvider);
