@@ -11,7 +11,7 @@
 |---|---|
 | บัญชี | สมัคร / เข้าสู่ระบบ / ออกจากระบบ (Email + Password) |
 | โพสต์ | ข้อความ + รูปสูงสุด 4 รูป, แก้ไข/ลบโพสต์ของตัวเอง, ฟีดเรียงตามเวลา |
-| ปฏิสัมพันธ์ | รีแอคชั่น 7 แบบ (ดูได้ว่าใครรีแอคอะไร), คอมเมนต์ |
+| ปฏิสัมพันธ์ | รีแอคชั่น 7 แบบ (ดูได้ว่าใครรีแอคอะไร), คอมเมนต์พร้อมอิโมจิและ GIF จาก GIPHY |
 | ผู้ใช้ | โปรไฟล์ (รูปครอบตัดได้), ติดตาม/เลิกติดตาม, รายชื่อผู้ติดตาม, ค้นหาผู้ใช้ |
 | แชท | แชท 1-1 Realtime, ป้ายยังไม่อ่าน, ป้ายวันที่, ตั้งชื่อเล่น |
 | แจ้งเตือน | in-app (รีแอค/คอมเมนต์/ติดตาม) Realtime, แตะแล้วไปหน้าที่เกี่ยวข้อง, ลบได้ |
@@ -38,9 +38,13 @@ push notification, แชทส่งรูป/ไฟล์, ค้นหาด�
    ```env
    SUPABASE_URL=https://xxxxxxxx.supabase.co
    SUPABASE_ANON_KEY=sb_publishable_xxxxxxxx
+   GIPHY_API_KEY=xxxxxxxxxxxxxxxx
    ```
    ใช้เฉพาะ **publishable (anon) key** จาก Project Settings → API เท่านั้น
    **ห้ามใส่ secret / service_role key** ในแอปหรือ commit ขึ้น GitHub (`.env` อยู่ใน `.gitignore` แล้ว)
+   สร้าง GIPHY API key ได้ที่ [GIPHY Developer Dashboard](https://developers.giphy.com/dashboard/)
+   key นี้เป็น public client key สำหรับเรียก API จากแอปโดยตรง; ก่อนเผยแพร่จริงให้ขอ Production key ตามเงื่อนไข GIPHY
+   หากไม่มี `GIPHY_API_KEY` ช่องเลือก GIF จะแจ้งวิธีตั้งค่า
 4. **ปิดการยืนยันอีเมลตอนทดสอบ (ถ้าต้องการ):** Supabase → Authentication → Providers → Email → ปิด "Confirm email"
 5. **รัน**
    ```bash

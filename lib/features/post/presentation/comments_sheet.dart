@@ -8,6 +8,7 @@ import '../../../shared_widgets/user_avatar.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../application/post_providers.dart';
 import '../data/comment_model.dart';
+import 'giphy_picker_sheet.dart';
 
 /// Bottom sheet แสดงคอมเมนต์ทั้งหมดของโพสต์ พร้อมช่องพิมพ์คอมเมนต์ใหม่
 /// เปิดจากการแตะไอคอนคอมเมนต์ใน feed_screen.dart
@@ -65,16 +66,16 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
     setState(() => _commentsFuture = _loadComments());
   }
 
-  Future<void> _send() async {
-    final text = _controller.text.trim();
-    if (text.isEmpty) return;
-
+  Future<void> _sendContent(String content, {bool clearComposer = false}) async {
+    if (content.trim().isEmpty) return;
     setState(() => _isSending = true);
     try {
       await ref
           .read(postRepositoryProvider)
-          .addComment(postId: widget.postId, content: text);
-      _controller.clear();
+          .addComment(postId: widget.postId, content: content);
+      // การส่งข้อความปกติล้างช่องพิมพ์ แต่เลือก GIF ส่งแยกทันทีและเก็บ
+      // ข้อความร่างที่ผู้ใช้อาจกำลังพิมพ์ไว้ในช่องคอมเมนต์
+      if (clearComposer) _controller.clear();
       await _refreshComments();
       // รีเฟรชฟีดหลักด้วย เพื่อให้ตัวเลข comment_count ใต้โพสต์ในฟีด
       // อัปเดตตามทันที แม้ว่าหน้าฟีดจะยังเปิดอยู่ข้างหลัง sheet นี้
@@ -88,6 +89,61 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
+  }
+
+  Future<void> _send() =>
+      _sendContent(_controller.text.trim(), clearComposer: true);
+
+  /// GIF URL ถูกเก็บใน content ของคอมเมนต์ เพื่อใช้ตารางเดิมได้โดยไม่ต้อง
+  /// เพิ่มคอลัมน์หรือเปลี่ยน schema; Comment.gifUrl ใช้ตรวจแล้วแสดงเป็นภาพ
+  Future<void> _pickGif() async {
+    final gifUrl = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const GiphyPickerSheet(),
+    );
+    if (gifUrl != null && mounted) await _sendContent(gifUrl);
+  }
+
+  /// แสดงแผงอิโมจิขนาดเล็ก แล้วแทรกตัวที่เลือกตรงตำแหน่ง cursor ปัจจุบัน
+  Future<void> _pickEmoji() async {
+    const emojis = [
+      '😀', '😄', '😂', '🤣', '😊', '😍', '🥰', '😘',
+      '😎', '🥳', '😭', '😢', '😡', '🤔', '👏', '🙌',
+      '👍', '👎', '🙏', '❤️', '🔥', '🎉', '✨', '💯',
+    ];
+    final emoji = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: emojis
+                .map(
+                  (item) => InkWell(
+                    onTap: () => Navigator.pop(sheetContext, item),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Text(item, style: const TextStyle(fontSize: 28)),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ),
+      ),
+    );
+    if (emoji == null || !mounted) return;
+    final selection = _controller.selection;
+    final start = selection.isValid ? selection.start : _controller.text.length;
+    final end = selection.isValid ? selection.end : start;
+    final text = _controller.text;
+    _controller.value = TextEditingValue(
+      text: text.replaceRange(start, end, emoji),
+      selection: TextSelection.collapsed(offset: start + emoji.length),
+    );
   }
 
   /// เปิด dialog แก้ไขคอมเมนต์ มี TextField เติมข้อความเดิมไว้ให้แล้ว
@@ -313,7 +369,24 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                                       ),
                                     ),
                                     const SizedBox(height: 2),
-                                    Text(comment.content),
+                                    if (comment.gifUrl case final gifUrl?) ...[
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Image.network(
+                                          gifUrl,
+                                          width: 220,
+                                          height: 160,
+                                          fit: BoxFit.contain,
+                                          errorBuilder: (_, __, ___) =>
+                                              const Icon(Icons.broken_image),
+                                        ),
+                                      ),
+                                      const Text(
+                                        'GIPHY',
+                                        style: TextStyle(fontSize: 10),
+                                      ),
+                                    ] else
+                                      Text(comment.content),
                                     const SizedBox(height: 2),
                                     Text(
                                       _timeAgo(comment.createdAt),
@@ -361,6 +434,15 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
+                    IconButton(
+                      tooltip: 'เลือกอิโมจิ',
+                      onPressed: _isSending ? null : _pickEmoji,
+                      icon: const Icon(Icons.emoji_emotions_outlined),
+                    ),
+                    TextButton(
+                      onPressed: _isSending ? null : _pickGif,
+                      child: const Text('GIF'),
+                    ),
                     Expanded(
                       child: TextField(
                         controller: _controller,

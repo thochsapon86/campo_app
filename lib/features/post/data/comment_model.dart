@@ -11,6 +11,19 @@ class Comment {
   final String content;
   final DateTime createdAt;
 
+  /// คอมเมนต์ที่มีเฉพาะลิงก์ GIF จาก GIPHY จะแสดงเป็นภาพเคลื่อนไหว
+  /// ข้อความคอมเมนต์เดิมยังคงเป็นข้อความตามปกติ
+  String? get gifUrl {
+    final uri = Uri.tryParse(content);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        !uri.host.endsWith('.giphy.com') ||
+        !uri.path.toLowerCase().endsWith('.gif')) {
+      return null;
+    }
+    return content;
+  }
+
   const Comment({
     required this.id,
     required this.postId,
