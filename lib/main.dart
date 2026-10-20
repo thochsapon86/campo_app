@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_mode_provider.dart';
 
 // ฟังก์ชัน main() เป็นจุดเริ่มต้นของแอป Flutter ทุกตัว
 // ประกาศเป็น async เพราะต้อง "รอ" โหลด .env และเชื่อม Supabase ให้เสร็จ
@@ -42,11 +43,11 @@ Future<void> main() async {
 }
 
 // Widget รากของแอปทั้งหมด กำหนดธีม สี และหน้าแรกที่จะแสดง
-class CampoApp extends StatelessWidget {
+class CampoApp extends ConsumerWidget {
   const CampoApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
       title: 'Campo',
       // ปิดแถบ "DEBUG" มุมขวาบนตอนรันแบบ debug mode
@@ -55,7 +56,7 @@ class CampoApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       // ThemeMode.system = ใช้ธีมตามที่เครื่องผู้ใช้ตั้งไว้ (สว่าง/มืด) อัตโนมัติ
-      themeMode: ThemeMode.system,
+      themeMode: ref.watch(themeModeProvider),
       // หน้าแรกที่เปิดมาเจอ — ตอนนี้ใช้หน้าทดสอบ connection ไปก่อน
       // พอมีหน้า Login จริงแล้วค่อยเปลี่ยน home: เป็นหน้า Login
       home: const AuthGate(),

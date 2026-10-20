@@ -1,0 +1,55 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/theme/theme_mode_provider.dart';
+import '../../auth/application/auth_controller.dart';
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+    final isDark =
+        themeMode == ThemeMode.dark ||
+        (themeMode == ThemeMode.system &&
+            MediaQuery.platformBrightnessOf(context) == Brightness.dark);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('ตั้งค่า')),
+      body: ListView(
+        children: [
+          SwitchListTile(
+            secondary: Icon(isDark ? Icons.dark_mode : Icons.light_mode),
+            title: const Text('ธีมมืด'),
+            subtitle: Text(isDark ? 'กำลังใช้ธีมมืด' : 'กำลังใช้ธีมสว่าง'),
+            value: isDark,
+            onChanged: (value) {
+              ref.read(themeModeProvider.notifier).state =
+                  value ? ThemeMode.dark : ThemeMode.light;
+            },
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.logout, color: Colors.red),
+            title: const Text('ออกจากระบบ'),
+            onTap: () async {
+              try {
+                await ref.read(authRepositoryProvider).signOut();
+              } on AuthException catch (error) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('ออกจากระบบไม่สำเร็จ: ${error.message}'),
+                    ),
+                  );
+                }
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
