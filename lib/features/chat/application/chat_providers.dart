@@ -62,3 +62,11 @@ final messagesProvider = StreamProvider.autoDispose
     .family<List<ChatMessage>, String>((ref, conversationId) {
       return ref.watch(chatRepositoryProvider).watchMessages(conversationId);
     });
+
+/// เวลาอ่านล่าสุดของอีกฝ่าย แยกจากสตรีมข้อความเพราะเก็บใน participant row
+final peerLastReadAtProvider = FutureProvider.autoDispose
+    .family<DateTime?, String>((ref, conversationId) {
+      return ref
+          .watch(chatRepositoryProvider)
+          .fetchOtherParticipantLastReadAt(conversationId);
+    });

@@ -1,4 +1,6 @@
 // วางไฟล์นี้ที่: lib/features/chat/presentation/chat_screen.dart
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -38,6 +40,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _inputFocusNode = FocusNode();
   bool _sending = false;
   String? _nickname; // ชื่อเล่นที่เราตั้งให้อีกฝ่าย (null/ว่าง = ใช้ชื่อจริง)
+  Timer? _readReceiptTimer;
 
   /// ชื่อที่แสดงบน AppBar และใช้เป็นตัวอักษรในรูปสำรอง
   String get _shownName => (_nickname != null && _nickname!.trim().isNotEmpty)
@@ -49,6 +52,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     super.initState();
     // เปิดห้องมาก็ถือว่าอ่านแล้ว
     ref.read(chatRepositoryProvider).markAsRead(widget.conversationId);
+    // อีกฝ่ายอาจเปิดอ่านข้อความในอีกอุปกรณ์หนึ่ง จึงดึงสถานะอ่านซ้ำเป็นระยะ
+    _readReceiptTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted) {
+        ref.invalidate(peerLastReadAtProvider(widget.conversationId));
+      }
+    });
     _nickname = widget.nickname;
     // ทางเข้าบางทาง (โปรไฟล์/แชทใหม่) ไม่มีชื่อเล่นส่งมา -> โหลดจาก DB เอง
     ref
@@ -66,6 +75,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void dispose() {
     _controller.dispose();
     _inputFocusNode.dispose();
+    _readReceiptTimer?.cancel();
     super.dispose();
   }
 
@@ -128,6 +138,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Widget build(BuildContext context) {
     final myId = Supabase.instance.client.auth.currentUser!.id;
     final messages = ref.watch(messagesProvider(widget.conversationId));
+    final peerLastReadAt = ref
+        .watch(peerLastReadAtProvider(widget.conversationId))
+        .value;
 
     // ข้อความใหม่เข้ามาขณะเปิดห้องอยู่ -> บันทึกว่าอ่านแล้วอีกครั้ง
     ref.listen(messagesProvider(widget.conversationId), (prev, next) {
@@ -172,6 +185,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 // reverse: true ให้ข้อความล่าสุดอยู่ล่างสุดและเกาะติดคีย์บอร์ด
                 // จึงต้องกลับลำดับรายการ (stream เรียงเก่า->ใหม่)
                 final reversed = list.reversed.toList();
+                // แสดงสถานะใต้ข้อความล่าสุดของเราที่อยู่ก่อนเวลาอ่านล่าสุด
+                String? readMessageId;
+                if (peerLastReadAt != null) {
+                  for (final message in reversed) {
+                    if (message.senderId == myId &&
+                        !message.createdAt.isAfter(peerLastReadAt)) {
+                      readMessageId = message.id;
+                      break;
+                    }
+                  }
+                }
                 return ListView.builder(
                   reverse: true,
                   padding: const EdgeInsets.symmetric(
@@ -200,6 +224,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         _MessageBubble(
                           message: m,
                           isMine: isMine,
+                          isRead: m.id == readMessageId,
                           // ข้อความของเราไม่ต้องมีรูป
                           avatar: isMine
                               ? null
@@ -331,11 +356,13 @@ class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
     required this.message,
     required this.isMine,
+    required this.isRead,
     this.avatar,
   });
 
   final ChatMessage message;
   final bool isMine;
+  final bool isRead;
 
   /// รูปอีกฝ่ายด้านซ้ายของฟอง (null = ไม่แสดง เช่น ข้อความของเราเอง)
   final Widget? avatar;
@@ -386,12 +413,24 @@ class _MessageBubble extends StatelessWidget {
               style: TextStyle(color: isMine ? Colors.white : scheme.onSurface),
             ),
           const SizedBox(height: 2),
-          Text(
-            time,
-            style: TextStyle(
-              fontSize: 10,
-              color: isMine ? Colors.white70 : Colors.grey,
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                time,
+                style: TextStyle(
+                  fontSize: 10,
+                  color: isMine ? Colors.white70 : Colors.grey,
+                ),
+              ),
+              if (isRead) ...[
+                const SizedBox(width: 6),
+                const Text(
+                  'อ่านแล้ว',
+                  style: TextStyle(fontSize: 10, color: Colors.white70),
+                ),
+              ],
+            ],
           ),
         ],
       ),

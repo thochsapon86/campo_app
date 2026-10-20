@@ -13,7 +13,7 @@
 | โพสต์ | ข้อความ + รูปสูงสุด 4 รูป, แก้ไข/ลบโพสต์ของตัวเอง, ฟีดเรียงตามเวลา |
 | ปฏิสัมพันธ์ | รีแอคชั่น 7 แบบ (ดูได้ว่าใครรีแอคอะไร), คอมเมนต์พร้อมอิโมจิจากคีย์บอร์ดเครื่องและ GIF จาก GIPHY |
 | ผู้ใช้ | โปรไฟล์ (รูปครอบตัดได้), ติดตาม/เลิกติดตาม, รายชื่อผู้ติดตาม, ค้นหาผู้ใช้ |
-| แชท | แชท 1-1 Realtime พร้อมอิโมจิจากคีย์บอร์ดเครื่องและ GIF จาก GIPHY, ป้ายยังไม่อ่าน, ป้ายวันที่, ตั้งชื่อเล่น |
+| แชท | แชท 1-1 Realtime พร้อมอิโมจิจากคีย์บอร์ดเครื่อง, GIF จาก GIPHY, สถานะอ่านแล้ว, ป้ายยังไม่อ่าน, ป้ายวันที่, ตั้งชื่อเล่น |
 | แจ้งเตือน | in-app (รีแอค/คอมเมนต์/ติดตาม) Realtime, แตะแล้วไปหน้าที่เกี่ยวข้อง, ลบได้ |
 | กลุ่มวิชา | สร้าง/ค้นหา/เข้าร่วม/ออกจากกลุ่ม, ฟีดและโพสต์ในกลุ่ม, ดูสมาชิก, เจ้าของเตะสมาชิก/ลบกลุ่ม |
 | รายงาน | รายงานโพสต์พร้อมเหตุผล (ผู้ดูแลดูที่ตาราง `reports` ใน Supabase) |
@@ -45,12 +45,15 @@ push notification, แชทส่งรูป/ไฟล์, ค้นหาด�
    สร้าง GIPHY API key ได้ที่ [GIPHY Developer Dashboard](https://developers.giphy.com/dashboard/)
    key นี้เป็น public client key สำหรับเรียก API จากแอปโดยตรง; ก่อนเผยแพร่จริงให้ขอ Production key ตามเงื่อนไข GIPHY
    หากไม่มี `GIPHY_API_KEY` ช่องเลือก GIF จะแจ้งวิธีตั้งค่า
-4. **ปิดการยืนยันอีเมลตอนทดสอบ (ถ้าต้องการ):** Supabase → Authentication → Providers → Email → ปิด "Confirm email"
-5. **รัน**
+4. **เปิดใช้สถานะอ่านแล้วในแชท:** นำ SQL ใน [`supabase/migrations/20261020_peer_read_receipts.sql`](supabase/migrations/20261020_peer_read_receipts.sql) ไปรันใน Supabase SQL Editor หนึ่งครั้ง เพื่อสร้าง RPC ที่คืนเวลาอ่านของคู่สนทนาเฉพาะสมาชิกในห้อง
+5. **ปิดการยืนยันอีเมลตอนทดสอบ (ถ้าต้องการ):** Supabase → Authentication → Providers → Email → ปิด "Confirm email"
+6. **รัน**
    ```bash
    flutter run
    ```
-6. **Build APK**
+   บน iOS Simulator ยังพิมพ์ด้วยคีย์บอร์ด Mac ได้; เปิด `Connect Hardware Keyboard` ในเมนู Keyboard
+   หากต้องการเห็นคีย์บอร์ดบนหน้าจอ ให้เลือก `Toggle Software Keyboard` ในเมนูเดียวกัน
+7. **Build APK**
    ```bash
    flutter build apk --release
    # ไฟล์อยู่ที่ build/app/outputs/flutter-apk/app-release.apk
