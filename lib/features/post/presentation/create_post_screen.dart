@@ -46,15 +46,13 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   }
 
   /// เปิดแกลเลอรีให้เลือกรูป (เลือกได้หลายรูปรวมกันไม่เกิน _maxImages)
-  /// maxWidth/imageQuality ย่อรูปก่อนอัปโหลด ประหยัดเน็ตและพื้นที่ Storage
+  /// ไม่กำหนด maxWidth หรือ imageQuality เพราะ image_picker อาจแปลง GIF เป็น
+  /// ภาพนิ่งเมื่อมีการย่อ/บีบอัด เราจึงเก็บ bytes ต้นฉบับเพื่อรักษาแอนิเมชัน
   Future<void> _pickImages() async {
     final remaining = _maxImages - _images.length;
     if (remaining <= 0) return;
 
-    final files = await _picker.pickMultiImage(
-      maxWidth: 1600,
-      imageQuality: 85,
-    );
+    final files = await _picker.pickMultiImage();
     if (files.isEmpty) return;
 
     final added = <_PickedImage>[];

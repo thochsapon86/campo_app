@@ -65,6 +65,8 @@ class StorageRepository {
 
   /// หานามสกุลไฟล์: ดูจากชื่อไฟล์ก่อน ถ้าไม่มี (บนเว็บชื่ออาจเป็น blob)
   /// ให้ดูจาก mimeType แทน สุดท้ายถ้าไม่รู้เลยถือเป็น jpg
+  /// GIF ต้องคงนามสกุลและ MIME เป็น image/gif เพื่อให้ browser แสดงภาพเคลื่อนไหว
+  /// จาก public URL ได้ (และไม่ถูกมองเป็นไฟล์ JPEG ที่มีข้อมูลไม่ตรงชนิด)
   String _extensionOf(XFile file) {
     final name = file.name.toLowerCase();
     final dot = name.lastIndexOf('.');
