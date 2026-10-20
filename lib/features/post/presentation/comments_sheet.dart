@@ -4,11 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/error_message.dart';
+import '../../../shared_widgets/emoji_picker.dart';
+import '../../../shared_widgets/giphy_picker_sheet.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../application/post_providers.dart';
 import '../data/comment_model.dart';
-import 'giphy_picker_sheet.dart';
 
 /// Bottom sheet แสดงคอมเมนต์ทั้งหมดของโพสต์ พร้อมช่องพิมพ์คอมเมนต์ใหม่
 /// เปิดจากการแตะไอคอนคอมเมนต์ใน feed_screen.dart
@@ -107,43 +108,9 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
 
   /// แสดงแผงอิโมจิขนาดเล็ก แล้วแทรกตัวที่เลือกตรงตำแหน่ง cursor ปัจจุบัน
   Future<void> _pickEmoji() async {
-    const emojis = [
-      '😀', '😄', '😂', '🤣', '😊', '😍', '🥰', '😘',
-      '😎', '🥳', '😭', '😢', '😡', '🤔', '👏', '🙌',
-      '👍', '👎', '🙏', '❤️', '🔥', '🎉', '✨', '💯',
-    ];
-    final emoji = await showModalBottomSheet<String>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: emojis
-                .map(
-                  (item) => InkWell(
-                    onTap: () => Navigator.pop(sheetContext, item),
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Text(item, style: const TextStyle(fontSize: 28)),
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-      ),
-    );
+    final emoji = await showEmojiPicker(context);
     if (emoji == null || !mounted) return;
-    final selection = _controller.selection;
-    final start = selection.isValid ? selection.start : _controller.text.length;
-    final end = selection.isValid ? selection.end : start;
-    final text = _controller.text;
-    _controller.value = TextEditingValue(
-      text: text.replaceRange(start, end, emoji),
-      selection: TextSelection.collapsed(offset: start + emoji.length),
-    );
+    insertEmoji(_controller, emoji);
   }
 
   /// เปิด dialog แก้ไขคอมเมนต์ มี TextField เติมข้อความเดิมไว้ให้แล้ว

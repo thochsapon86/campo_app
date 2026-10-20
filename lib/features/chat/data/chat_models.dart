@@ -1,5 +1,7 @@
 // วางไฟล์นี้ที่: lib/features/chat/data/chat_models.dart
 
+import '../../../core/utils/gif_content.dart';
+
 /// ห้องแชท 1 แถวในหน้ารายการแชท (ได้จาก RPC get_my_conversations)
 class ChatConversation {
   final String id;
@@ -27,6 +29,11 @@ class ChatConversation {
       ? nickname!
       : otherDisplayName;
 
+  /// ถ้าข้อความล่าสุดเป็น GIF ให้หน้าแชทแสดงคำบอกแทน URL ยาว
+  String? get lastMessageGifUrl => lastMessage == null
+      ? null
+      : gifUrlFromContent(lastMessage!);
+
   /// แปลง JSON ที่ฟังก์ชัน SQL คืนมา (ชื่อ key ตรงกับคอลัมน์ที่ returns table)
   factory ChatConversation.fromJson(Map<String, dynamic> json) {
     return ChatConversation(
@@ -51,6 +58,8 @@ class ChatMessage {
   final String senderId;
   final String content;
   final DateTime createdAt;
+
+  String? get gifUrl => gifUrlFromContent(content);
 
   const ChatMessage({
     required this.id,

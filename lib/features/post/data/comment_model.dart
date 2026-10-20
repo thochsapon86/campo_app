@@ -1,5 +1,7 @@
 // วางไฟล์นี้ที่: lib/features/post/data/comment_model.dart
 
+import '../../../core/utils/gif_content.dart';
+
 /// โมเดลแทนคอมเมนต์ 1 ข้อความ เหมือนกับที่ post_model.dart ทำไว้กับโพสต์
 class Comment {
   final String id;
@@ -13,16 +15,7 @@ class Comment {
 
   /// คอมเมนต์ที่มีเฉพาะลิงก์ GIF จาก GIPHY จะแสดงเป็นภาพเคลื่อนไหว
   /// ข้อความคอมเมนต์เดิมยังคงเป็นข้อความตามปกติ
-  String? get gifUrl {
-    final uri = Uri.tryParse(content);
-    if (uri == null ||
-        uri.scheme != 'https' ||
-        !uri.host.endsWith('.giphy.com') ||
-        !uri.path.toLowerCase().endsWith('.gif')) {
-      return null;
-    }
-    return content;
-  }
+  String? get gifUrl => gifUrlFromContent(content);
 
   const Comment({
     required this.id,

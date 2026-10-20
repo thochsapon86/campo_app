@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/error_message.dart';
+import '../../../shared_widgets/emoji_picker.dart';
+import '../../../shared_widgets/giphy_picker_sheet.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../application/chat_providers.dart';
 import '../data/chat_models.dart';
@@ -66,15 +68,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final text = _controller.text.trim();
-    if (text.isEmpty || _sending) return; // ไม่ส่งข้อความว่าง/กดรัว
+  Future<void> _sendContent(String content, {bool clearComposer = false}) async {
+    if (content.trim().isEmpty || _sending) return; // ไม่ส่งข้อความว่าง/กดรัว
     setState(() => _sending = true);
     try {
       await ref
           .read(chatRepositoryProvider)
-          .sendMessage(conversationId: widget.conversationId, content: text);
-      _controller.clear(); // ล้างช่องพิมพ์เฉพาะเมื่อส่งสำเร็จ
+          .sendMessage(conversationId: widget.conversationId, content: content);
+      // ส่ง GIF เป็นข้อความของตัวเองและเก็บ draft ที่กำลังพิมพ์ไว้
+      if (clearComposer) _controller.clear();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -83,6 +85,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  Future<void> _send() =>
+      _sendContent(_controller.text.trim(), clearComposer: true);
+
+  /// เลือก GIF จากหน้าต่างเดียวกับที่ใช้ในคอมเมนต์ แล้วส่งเข้าแชททันที
+  Future<void> _pickGif() async {
+    final gifUrl = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const GiphyPickerSheet(),
+    );
+    if (gifUrl != null && mounted) await _sendContent(gifUrl);
+  }
+
+  /// เปิดตัวเลือกอิโมจิร่วมกันของแอป แล้วแทรกอิโมจิ ณ cursor ในช่องพิมพ์
+  Future<void> _pickEmoji() async {
+    final emoji = await showEmojiPicker(context);
+    if (emoji != null && mounted) insertEmoji(_controller, emoji);
   }
 
   /// แตะรูป/ชื่ออีกฝ่าย -> เปิดหน้าตั้งค่าแชท (ชื่อเล่น, ดูโปรไฟล์)
@@ -216,6 +237,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
         child: Row(
           children: [
+            IconButton(
+              tooltip: 'เลือกอิโมจิ',
+              onPressed: _sending ? null : _pickEmoji,
+              icon: const Icon(Icons.emoji_emotions_outlined),
+            ),
+            TextButton(
+              onPressed: _sending ? null : _pickGif,
+              child: const Text('GIF'),
+            ),
             Expanded(
               child: TextField(
                 controller: _controller,
@@ -335,10 +365,26 @@ class _MessageBubble extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            message.content,
-            style: TextStyle(color: isMine ? Colors.white : scheme.onSurface),
-          ),
+          if (message.gifUrl case final gifUrl?) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.network(
+                gifUrl,
+                width: 200,
+                height: 150,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Icon(Icons.broken_image),
+              ),
+            ),
+            const Text(
+              'GIPHY',
+              style: TextStyle(fontSize: 10),
+            ),
+          ] else
+            Text(
+              message.content,
+              style: TextStyle(color: isMine ? Colors.white : scheme.onSurface),
+            ),
           const SizedBox(height: 2),
           Text(
             time,
