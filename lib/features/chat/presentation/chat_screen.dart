@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/error_message.dart';
-import '../../../shared_widgets/emoji_picker.dart';
 import '../../../shared_widgets/giphy_picker_sheet.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../application/chat_providers.dart';
@@ -36,6 +35,7 @@ class ChatScreen extends ConsumerStatefulWidget {
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _controller = TextEditingController();
+  final _inputFocusNode = FocusNode();
   bool _sending = false;
   String? _nickname; // ชื่อเล่นที่เราตั้งให้อีกฝ่าย (null/ว่าง = ใช้ชื่อจริง)
 
@@ -65,6 +65,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void dispose() {
     _controller.dispose();
+    _inputFocusNode.dispose();
     super.dispose();
   }
 
@@ -100,11 +101,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (gifUrl != null && mounted) await _sendContent(gifUrl);
   }
 
-  /// เปิดตัวเลือกอิโมจิร่วมกันของแอป แล้วแทรกอิโมจิ ณ cursor ในช่องพิมพ์
-  Future<void> _pickEmoji() async {
-    final emoji = await showEmojiPicker(context);
-    if (emoji != null && mounted) insertEmoji(_controller, emoji);
-  }
+  /// โฟกัสช่องพิมพ์เพื่อเปิดคีย์บอร์ดของเครื่อง แล้วเลือกหน้าอิโมจิ
+  /// จากคีย์บอร์ดที่ติดตั้งอยู่ เช่น ปุ่ม 😀 บนมือถือ
+  void _openKeyboard() => _inputFocusNode.requestFocus();
 
   /// แตะรูป/ชื่ออีกฝ่าย -> เปิดหน้าตั้งค่าแชท (ชื่อเล่น, ดูโปรไฟล์)
   /// หน้าตั้งค่าคืนชื่อเล่นล่าสุดกลับมา (null = ไม่ได้แก้) เพื่ออัปเดตชื่อบน AppBar ทันที
@@ -238,8 +237,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         child: Row(
           children: [
             IconButton(
-              tooltip: 'เลือกอิโมจิ',
-              onPressed: _sending ? null : _pickEmoji,
+              tooltip: 'เปิดคีย์บอร์ดสำหรับพิมพ์อิโมจิ',
+              onPressed: _sending ? null : _openKeyboard,
               icon: const Icon(Icons.emoji_emotions_outlined),
             ),
             TextButton(
@@ -249,6 +248,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             Expanded(
               child: TextField(
                 controller: _controller,
+                focusNode: _inputFocusNode,
                 minLines: 1,
                 maxLines: 4,
                 textInputAction: TextInputAction.send,

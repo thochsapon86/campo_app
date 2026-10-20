@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/error_message.dart';
-import '../../../shared_widgets/emoji_picker.dart';
 import '../../../shared_widgets/giphy_picker_sheet.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../../profile/presentation/profile_screen.dart';
@@ -36,6 +35,7 @@ class CommentsSheet extends ConsumerStatefulWidget {
 
 class _CommentsSheetState extends ConsumerState<CommentsSheet> {
   final _controller = TextEditingController();
+  final _inputFocusNode = FocusNode();
   bool _isSending = false;
   late Future<List<Comment>> _commentsFuture;
 
@@ -54,6 +54,7 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
   @override
   void dispose() {
     _controller.dispose();
+    _inputFocusNode.dispose();
     super.dispose();
   }
 
@@ -106,12 +107,9 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
     if (gifUrl != null && mounted) await _sendContent(gifUrl);
   }
 
-  /// แสดงแผงอิโมจิขนาดเล็ก แล้วแทรกตัวที่เลือกตรงตำแหน่ง cursor ปัจจุบัน
-  Future<void> _pickEmoji() async {
-    final emoji = await showEmojiPicker(context);
-    if (emoji == null || !mounted) return;
-    insertEmoji(_controller, emoji);
-  }
+  /// โฟกัสช่องพิมพ์เพื่อเปิดคีย์บอร์ดของเครื่อง แล้วเลือกหน้าอิโมจิ
+  /// จากคีย์บอร์ดที่ติดตั้งอยู่
+  void _openKeyboard() => _inputFocusNode.requestFocus();
 
   /// เปิด dialog แก้ไขคอมเมนต์ มี TextField เติมข้อความเดิมไว้ให้แล้ว
   /// (รูปแบบเดียวกับ _editPost ใน feed_screen.dart)
@@ -402,8 +400,8 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'เลือกอิโมจิ',
-                      onPressed: _isSending ? null : _pickEmoji,
+                      tooltip: 'เปิดคีย์บอร์ดสำหรับพิมพ์อิโมจิ',
+                      onPressed: _isSending ? null : _openKeyboard,
                       icon: const Icon(Icons.emoji_emotions_outlined),
                     ),
                     TextButton(
@@ -413,6 +411,7 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                     Expanded(
                       child: TextField(
                         controller: _controller,
+                        focusNode: _inputFocusNode,
                         decoration: const InputDecoration(
                           hintText: 'แสดงความคิดเห็น...',
                           border: InputBorder.none,
