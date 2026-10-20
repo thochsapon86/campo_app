@@ -1,6 +1,6 @@
 // วางไฟล์นี้ที่: lib/features/chat/data/chat_models.dart
 
-import '../../../core/utils/gif_content.dart';
+import '../../../core/utils/media_message_content.dart';
 
 /// ห้องแชท 1 แถวในหน้ารายการแชท (ได้จาก RPC get_my_conversations)
 class ChatConversation {
@@ -29,10 +29,22 @@ class ChatConversation {
       ? nickname!
       : otherDisplayName;
 
-  /// ถ้าข้อความล่าสุดเป็น GIF ให้หน้าแชทแสดงคำบอกแทน URL ยาว
-  String? get lastMessageGifUrl => lastMessage == null
-      ? null
-      : gifUrlFromContent(lastMessage!);
+  String get lastMessagePreview {
+    if (lastMessage == null) return 'ยังไม่มีข้อความ';
+    final parsed = MessageContent.parse(lastMessage!);
+    if (parsed.attachments.isNotEmpty) {
+      final hasVideo = parsed.attachments.any((item) => item.kind == 'video');
+      final hasGif = parsed.attachments.any((item) => item.kind == 'gif');
+      final hasImage = parsed.attachments.any((item) => item.kind == 'image');
+      if (hasVideo && hasImage) return 'ส่งรูปและวิดีโอ';
+      if (hasVideo) return 'ส่งวิดีโอ';
+      if (hasImage && hasGif) return 'ส่งรูปและ GIF';
+      if (hasImage) return 'ส่งรูป';
+      return 'ส่ง GIF';
+    }
+    return parsed.text;
+  }
+
 
   /// แปลง JSON ที่ฟังก์ชัน SQL คืนมา (ชื่อ key ตรงกับคอลัมน์ที่ returns table)
   factory ChatConversation.fromJson(Map<String, dynamic> json) {
@@ -59,7 +71,7 @@ class ChatMessage {
   final String content;
   final DateTime createdAt;
 
-  String? get gifUrl => gifUrlFromContent(content);
+  MessageContent get parsedContent => MessageContent.parse(content);
 
   const ChatMessage({
     required this.id,

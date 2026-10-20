@@ -119,11 +119,7 @@ class ChatListScreen extends ConsumerWidget {
                     ),
                   ),
                   subtitle: Text(
-                    c.lastMessage == null
-                        ? 'ยังไม่มีข้อความ'
-                        : (c.lastMessageGifUrl != null
-                              ? 'ส่ง GIF'
-                              : c.lastMessage!),
+                    c.lastMessagePreview,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

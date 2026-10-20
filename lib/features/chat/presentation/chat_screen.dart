@@ -6,7 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/error_message.dart';
+import '../../../core/utils/media_message_content.dart';
+import '../../../data/storage_repository.dart';
+import '../../../shared_widgets/media_attachments.dart';
 import '../../../shared_widgets/giphy_picker_sheet.dart';
+import '../../../shared_widgets/remote_media_view.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../application/chat_providers.dart';
 import '../data/chat_models.dart';
@@ -38,6 +42,7 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _controller = TextEditingController();
   final _inputFocusNode = FocusNode();
+  final List<PickedMedia> _pendingMedia = [];
   bool _sending = false;
   String? _nickname; // ชื่อเล่นที่เราตั้งให้อีกฝ่าย (null/ว่าง = ใช้ชื่อจริง)
   Timer? _readReceiptTimer;
@@ -79,15 +84,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     super.dispose();
   }
 
-  Future<void> _sendContent(String content, {bool clearComposer = false}) async {
-    if (content.trim().isEmpty || _sending) return; // ไม่ส่งข้อความว่าง/กดรัว
+  Future<void> _sendContent(
+    String content, {
+    bool clearComposer = false,
+    List<PickedMedia> attachments = const [],
+  }) async {
+    if ((content.trim().isEmpty && attachments.isEmpty) || _sending) return;
     setState(() => _sending = true);
     try {
+      final uploaded = <MessageAttachment>[];
+      final storage = ref.read(storageRepositoryProvider);
+      for (final item in attachments) {
+        final url = await storage.uploadMessageMedia(
+          item.file,
+          kind: item.kind,
+        );
+        uploaded.add(MessageAttachment(url: url, kind: item.kind));
+      }
+      final messageContent = MessageContent.encode(
+        text: content.trim(),
+        attachments: uploaded,
+      );
       await ref
           .read(chatRepositoryProvider)
-          .sendMessage(conversationId: widget.conversationId, content: content);
+          .sendMessage(
+            conversationId: widget.conversationId,
+            content: messageContent,
+          );
       // ส่ง GIF เป็นข้อความของตัวเองและเก็บ draft ที่กำลังพิมพ์ไว้
-      if (clearComposer) _controller.clear();
+      if (clearComposer) {
+        _controller.clear();
+        setState(() => _pendingMedia.clear());
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -99,7 +127,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _send() =>
-      _sendContent(_controller.text.trim(), clearComposer: true);
+      _sendContent(
+        _controller.text.trim(),
+        clearComposer: true,
+        attachments: List.of(_pendingMedia),
+      );
 
   /// เลือก GIF จากหน้าต่างเดียวกับที่ใช้ในคอมเมนต์ แล้วส่งเข้าแชททันที
   Future<void> _pickGif() async {
@@ -109,6 +141,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       builder: (_) => const GiphyPickerSheet(),
     );
     if (gifUrl != null && mounted) await _sendContent(gifUrl);
+  }
+
+  /// เลือกรูปหรือวิดีโอจากคลังเครื่อง (แนบได้ไม่เกิน 4 ไฟล์ต่อข้อความ)
+  Future<void> _pickMedia() async {
+    try {
+      final picked = await pickMessageMedia(
+        remaining: 4 - _pendingMedia.length,
+      );
+      if (!mounted || picked.isEmpty) return;
+      setState(() => _pendingMedia.addAll(picked));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('เลือกรูป/วิดีโอไม่สำเร็จ: ${friendlyError(e)}')),
+      );
+    }
   }
 
   /// โฟกัสช่องพิมพ์เพื่อเปิดคีย์บอร์ดของเครื่อง แล้วเลือกหน้าอิโมจิ
@@ -259,41 +307,63 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              tooltip: 'เปิดคีย์บอร์ดสำหรับพิมพ์อิโมจิ',
-              onPressed: _sending ? null : _openKeyboard,
-              icon: const Icon(Icons.emoji_emotions_outlined),
-            ),
-            TextButton(
-              onPressed: _sending ? null : _pickGif,
-              child: const Text('GIF'),
-            ),
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                focusNode: _inputFocusNode,
-                minLines: 1,
-                maxLines: 4,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _send(),
-                decoration: const InputDecoration(hintText: 'พิมพ์ข้อความ...'),
+            if (_pendingMedia.isNotEmpty) ...[
+              PendingMediaStrip(
+                media: _pendingMedia,
+                onRemove: (index) => setState(() => _pendingMedia.removeAt(index)),
+                enabled: !_sending,
               ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              onPressed: _sending ? null : _send,
-              icon: _sending
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.send),
+              const SizedBox(height: 8),
+            ],
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'เปิดคีย์บอร์ดสำหรับพิมพ์อิโมจิ',
+                  onPressed: _sending ? null : _openKeyboard,
+                  icon: const Icon(Icons.emoji_emotions_outlined),
+                ),
+                TextButton(
+                  onPressed: _sending ? null : _pickGif,
+                  child: const Text('GIF'),
+                ),
+                IconButton(
+                  tooltip: 'แนบรูปหรือวิดีโอ',
+                  onPressed: _sending || _pendingMedia.length >= 4
+                      ? null
+                      : _pickMedia,
+                  icon: const Icon(Icons.attach_file),
+                ),
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    focusNode: _inputFocusNode,
+                    minLines: 1,
+                    maxLines: 4,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _send(),
+                    decoration: const InputDecoration(
+                      hintText: 'พิมพ์ข้อความ...',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  onPressed: _sending ? null : _send,
+                  icon: _sending
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.send),
+                ),
+              ],
             ),
           ],
         ),
@@ -392,26 +462,17 @@ class _MessageBubble extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (message.gifUrl case final gifUrl?) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.network(
-                gifUrl,
-                width: 200,
-                height: 150,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Icon(Icons.broken_image),
-              ),
-            ),
-            const Text(
-              'GIPHY',
-              style: TextStyle(fontSize: 10),
-            ),
-          ] else
+          if (message.parsedContent.text.isNotEmpty)
             Text(
-              message.content,
+              message.parsedContent.text,
               style: TextStyle(color: isMine ? Colors.white : scheme.onSurface),
             ),
+          for (final attachment in message.parsedContent.attachments) ...[
+            const SizedBox(height: 4),
+            RemoteMediaView(attachment: attachment),
+            if (attachment.kind == 'gif')
+              const Text('GIPHY', style: TextStyle(fontSize: 10)),
+          ],
           const SizedBox(height: 2),
           Row(
             mainAxisSize: MainAxisSize.min,

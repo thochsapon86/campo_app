@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/error_message.dart';
+import '../../../core/utils/media_message_content.dart';
+import '../../../data/storage_repository.dart';
+import '../../../shared_widgets/media_attachments.dart';
 import '../../../shared_widgets/giphy_picker_sheet.dart';
+import '../../../shared_widgets/remote_media_view.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../application/post_providers.dart';
@@ -36,6 +40,7 @@ class CommentsSheet extends ConsumerStatefulWidget {
 class _CommentsSheetState extends ConsumerState<CommentsSheet> {
   final _controller = TextEditingController();
   final _inputFocusNode = FocusNode();
+  final List<PickedMedia> _pendingMedia = [];
   bool _isSending = false;
   late Future<List<Comment>> _commentsFuture;
 
@@ -68,16 +73,36 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
     setState(() => _commentsFuture = _loadComments());
   }
 
-  Future<void> _sendContent(String content, {bool clearComposer = false}) async {
-    if (content.trim().isEmpty) return;
+  Future<void> _sendContent(
+    String content, {
+    bool clearComposer = false,
+    List<PickedMedia> attachments = const [],
+  }) async {
+    if (_isSending || (content.trim().isEmpty && attachments.isEmpty)) return;
     setState(() => _isSending = true);
     try {
+      final uploaded = <MessageAttachment>[];
+      final storage = ref.read(storageRepositoryProvider);
+      for (final item in attachments) {
+        final url = await storage.uploadMessageMedia(
+          item.file,
+          kind: item.kind,
+        );
+        uploaded.add(MessageAttachment(url: url, kind: item.kind));
+      }
+      final commentContent = MessageContent.encode(
+        text: content.trim(),
+        attachments: uploaded,
+      );
       await ref
           .read(postRepositoryProvider)
-          .addComment(postId: widget.postId, content: content);
+          .addComment(postId: widget.postId, content: commentContent);
       // การส่งข้อความปกติล้างช่องพิมพ์ แต่เลือก GIF ส่งแยกทันทีและเก็บ
       // ข้อความร่างที่ผู้ใช้อาจกำลังพิมพ์ไว้ในช่องคอมเมนต์
-      if (clearComposer) _controller.clear();
+      if (clearComposer) {
+        _controller.clear();
+        setState(() => _pendingMedia.clear());
+      }
       await _refreshComments();
       // รีเฟรชฟีดหลักด้วย เพื่อให้ตัวเลข comment_count ใต้โพสต์ในฟีด
       // อัปเดตตามทันที แม้ว่าหน้าฟีดจะยังเปิดอยู่ข้างหลัง sheet นี้
@@ -93,11 +118,13 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
     }
   }
 
-  Future<void> _send() =>
-      _sendContent(_controller.text.trim(), clearComposer: true);
+  Future<void> _send() => _sendContent(
+    _controller.text.trim(),
+    clearComposer: true,
+    attachments: List.of(_pendingMedia),
+  );
 
-  /// GIF URL ถูกเก็บใน content ของคอมเมนต์ เพื่อใช้ตารางเดิมได้โดยไม่ต้อง
-  /// เพิ่มคอลัมน์หรือเปลี่ยน schema; Comment.gifUrl ใช้ตรวจแล้วแสดงเป็นภาพ
+  /// ส่ง GIF จาก GIPHY โดยบันทึก URL ใน content รูปแบบเดิมที่รองรับอยู่แล้ว
   Future<void> _pickGif() async {
     final gifUrl = await showModalBottomSheet<String>(
       context: context,
@@ -107,6 +134,22 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
     if (gifUrl != null && mounted) await _sendContent(gifUrl);
   }
 
+  /// เลือกรูปหรือวิดีโอจากคลังเครื่อง (แนบได้ไม่เกิน 4 ไฟล์ต่อคอมเมนต์)
+  Future<void> _pickMedia() async {
+    try {
+      final picked = await pickMessageMedia(
+        remaining: 4 - _pendingMedia.length,
+      );
+      if (!mounted || picked.isEmpty) return;
+      setState(() => _pendingMedia.addAll(picked));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('เลือกรูป/วิดีโอไม่สำเร็จ: ${friendlyError(e)}')),
+      );
+    }
+  }
+
   /// โฟกัสช่องพิมพ์เพื่อเปิดคีย์บอร์ดของเครื่อง แล้วเลือกหน้าอิโมจิ
   /// จากคีย์บอร์ดที่ติดตั้งอยู่
   void _openKeyboard() => _inputFocusNode.requestFocus();
@@ -114,7 +157,8 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
   /// เปิด dialog แก้ไขคอมเมนต์ มี TextField เติมข้อความเดิมไว้ให้แล้ว
   /// (รูปแบบเดียวกับ _editPost ใน feed_screen.dart)
   Future<void> _editComment(Comment comment) async {
-    final controller = TextEditingController(text: comment.content);
+    final parsedContent = comment.parsedContent;
+    final controller = TextEditingController(text: parsedContent.text);
 
     final newContent = await showDialog<String>(
       context: context,
@@ -143,7 +187,13 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
     try {
       await ref
           .read(postRepositoryProvider)
-          .updateComment(commentId: comment.id, content: newContent);
+          .updateComment(
+            commentId: comment.id,
+            content: MessageContent.encode(
+              text: newContent,
+              attachments: parsedContent.attachments,
+            ),
+          );
       await _refreshComments();
     } catch (e) {
       if (mounted) {
@@ -334,24 +384,18 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                                       ),
                                     ),
                                     const SizedBox(height: 2),
-                                    if (comment.gifUrl case final gifUrl?) ...[
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: Image.network(
-                                          gifUrl,
-                                          width: 220,
-                                          height: 160,
-                                          fit: BoxFit.contain,
-                                          errorBuilder: (_, __, ___) =>
-                                              const Icon(Icons.broken_image),
+                                    if (comment.parsedContent.text.isNotEmpty)
+                                      Text(comment.parsedContent.text),
+                                    for (final attachment
+                                        in comment.parsedContent.attachments) ...[
+                                      const SizedBox(height: 4),
+                                      RemoteMediaView(attachment: attachment),
+                                      if (attachment.kind == 'gif')
+                                        const Text(
+                                          'GIPHY',
+                                          style: TextStyle(fontSize: 10),
                                         ),
-                                      ),
-                                      const Text(
-                                        'GIPHY',
-                                        style: TextStyle(fontSize: 10),
-                                      ),
-                                    ] else
-                                      Text(comment.content),
+                                    ],
                                     const SizedBox(height: 2),
                                     Text(
                                       _timeAgo(comment.createdAt),
@@ -397,39 +441,61 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
               const Divider(height: 1),
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    IconButton(
-                      tooltip: 'เปิดคีย์บอร์ดสำหรับพิมพ์อิโมจิ',
-                      onPressed: _isSending ? null : _openKeyboard,
-                      icon: const Icon(Icons.emoji_emotions_outlined),
-                    ),
-                    TextButton(
-                      onPressed: _isSending ? null : _pickGif,
-                      child: const Text('GIF'),
-                    ),
-                    Expanded(
-                      child: TextField(
-                        controller: _controller,
-                        focusNode: _inputFocusNode,
-                        decoration: const InputDecoration(
-                          hintText: 'แสดงความคิดเห็น...',
-                          border: InputBorder.none,
-                        ),
-                        // กด enter ที่คีย์บอร์ดก็ส่ง comment ได้เลย ไม่ต้อง
-                        // กดปุ่มส่งเสมอไป สะดวกกว่าตอนพิมพ์ด้วยคีย์บอร์ดจริง
-                        onSubmitted: (_) => _isSending ? null : _send(),
+                    if (_pendingMedia.isNotEmpty) ...[
+                      PendingMediaStrip(
+                        media: _pendingMedia,
+                        onRemove: (index) =>
+                            setState(() => _pendingMedia.removeAt(index)),
+                        enabled: !_isSending,
                       ),
-                    ),
-                    IconButton(
-                      onPressed: _isSending ? null : _send,
-                      icon: _isSending
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.send),
+                      const SizedBox(height: 8),
+                    ],
+                    Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'เปิดคีย์บอร์ดสำหรับพิมพ์อิโมจิ',
+                          onPressed: _isSending ? null : _openKeyboard,
+                          icon: const Icon(Icons.emoji_emotions_outlined),
+                        ),
+                        TextButton(
+                          onPressed: _isSending ? null : _pickGif,
+                          child: const Text('GIF'),
+                        ),
+                        IconButton(
+                          tooltip: 'แนบรูปหรือวิดีโอ',
+                          onPressed: _isSending || _pendingMedia.length >= 4
+                              ? null
+                              : _pickMedia,
+                          icon: const Icon(Icons.attach_file),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            controller: _controller,
+                            focusNode: _inputFocusNode,
+                            decoration: const InputDecoration(
+                              hintText: 'แสดงความคิดเห็น...',
+                              border: InputBorder.none,
+                            ),
+                            // กด enter ที่คีย์บอร์ดก็ส่ง comment ได้เลย
+                            onSubmitted: (_) => _isSending ? null : _send(),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _isSending ? null : _send,
+                          icon: _isSending
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.send),
+                        ),
+                      ],
                     ),
                   ],
                 ),

@@ -1,6 +1,6 @@
 // วางไฟล์นี้ที่: lib/features/post/data/comment_model.dart
 
-import '../../../core/utils/gif_content.dart';
+import '../../../core/utils/media_message_content.dart';
 
 /// โมเดลแทนคอมเมนต์ 1 ข้อความ เหมือนกับที่ post_model.dart ทำไว้กับโพสต์
 class Comment {
@@ -13,9 +13,8 @@ class Comment {
   final String content;
   final DateTime createdAt;
 
-  /// คอมเมนต์ที่มีเฉพาะลิงก์ GIF จาก GIPHY จะแสดงเป็นภาพเคลื่อนไหว
-  /// ข้อความคอมเมนต์เดิมยังคงเป็นข้อความตามปกติ
-  String? get gifUrl => gifUrlFromContent(content);
+  /// แยกข้อความและไฟล์แนบ โดยยังรองรับคอมเมนต์ข้อความ/GIF รูปแบบเดิม
+  MessageContent get parsedContent => MessageContent.parse(content);
 
   const Comment({
     required this.id,
