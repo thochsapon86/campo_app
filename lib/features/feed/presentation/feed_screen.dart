@@ -536,12 +536,6 @@ class PostCard extends ConsumerWidget {
                       : 'คุณรีแอคชั่น ${kReactionEmojis[post.myReaction] ?? ''} แตะเพื่อยกเลิก กดค้างเพื่อเปลี่ยน',
                   onTap: () => _quickTapReaction(context, ref),
                   onLongPress: () => _showReactionPicker(context, ref),
-                  trailing: post.likeCount > 0
-                      ? GestureDetector(
-                          onTap: () => showReactionsSheet(context, post.id),
-                          child: Text('${post.likeCount}'),
-                        )
-                      : null,
                   // ถ้ายังไม่เคยกด reaction ใดๆ ให้โชว์ไอคอนหัวใจ
                   // โปร่งแทน ถ้ากดแล้วโชว์ emoji ของ type นั้นจริง
                   child: post.myReaction == null
@@ -557,6 +551,15 @@ class PostCard extends ConsumerWidget {
                           ),
                         ),
                 ),
+                _ActionTap(
+                  label: '${post.likeCount} รีแอคชั่น',
+                  hint: post.likeCount > 0 ? 'แตะเพื่อดูรายชื่อ' : null,
+                  onTap: post.likeCount > 0
+                      ? () => showReactionsSheet(context, post.id)
+                      : null,
+                  child: ExcludeSemantics(child: Text('${post.likeCount}')),
+                ),
+                const SizedBox(width: 2),
                 _ActionTap(
                   label: '${post.commentCount} ความคิดเห็น',
                   hint: 'แตะเพื่อเปิดดูและแสดงความคิดเห็น',
@@ -592,13 +595,11 @@ class _ActionTap extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.hint,
-    this.trailing,
   });
 
   final String label;
   final String? hint;
   final Widget child;
-  final Widget? trailing;
   final VoidCallback? onTap; // null = ปุ่มกดไม่ได้ (เช่น ยังไม่มีใครรีแอค)
   final VoidCallback? onLongPress;
 
@@ -617,17 +618,12 @@ class _ActionTap extends StatelessWidget {
         onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(8),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 30, minHeight: 42),
+          constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
           child: Center(
             widthFactor: 1,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 1),
-              child: trailing == null
-                  ? child
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [child, const SizedBox(width: 2), trailing!],
-                    ),
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: child,
             ),
           ),
         ),
