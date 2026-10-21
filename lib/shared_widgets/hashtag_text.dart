@@ -13,7 +13,6 @@ class HashtagText extends StatelessWidget {
     final hashtagStyle = baseStyle.copyWith(
       color: Theme.of(context).colorScheme.primary,
       fontWeight: FontWeight.w700,
-      decoration: TextDecoration.underline,
     );
     final regex = RegExp(r'#[A-Za-z0-9_ก-๙]+');
     final spans = <TextSpan>[];
