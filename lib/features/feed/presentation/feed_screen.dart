@@ -620,11 +620,11 @@ class _ActionTap extends StatelessWidget {
         onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(8),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
+          constraints: const BoxConstraints(minWidth: 30, minHeight: 42),
           child: Center(
             widthFactor: 1,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 1),
               child: child,
             ),
           ),
