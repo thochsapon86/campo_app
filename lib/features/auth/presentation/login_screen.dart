@@ -90,7 +90,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(hintText: 'อีเมล'),
+                    decoration: const InputDecoration(labelText: 'อีเมล'),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
                         return 'กรุณากรอกอีเมล';
@@ -106,7 +106,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   TextFormField(
                     controller: _passwordController,
                     obscureText: true, // ซ่อนตัวอักษรรหัสผ่านเป็นจุดๆ
-                    decoration: const InputDecoration(hintText: 'รหัสผ่าน'),
+                    decoration: const InputDecoration(labelText: 'รหัสผ่าน'),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
                         return 'กรุณากรอกรหัสผ่าน';

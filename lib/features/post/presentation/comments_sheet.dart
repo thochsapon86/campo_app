@@ -374,6 +374,7 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'ส่งคอมเมนต์',
                       onPressed: _isSending ? null : _send,
                       icon: _isSending
                           ? const SizedBox(

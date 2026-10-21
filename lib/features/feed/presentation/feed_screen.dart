@@ -61,7 +61,10 @@ class FeedScreen extends ConsumerWidget {
           ),
           // ไอคอนแชทมุมขวาบนตาม mockup — กดแล้วเปิดหน้ารายการห้องแชท
           IconButton(
-            tooltip: 'แชท',
+            // อ่านออกเสียงจำนวนที่ยังไม่อ่านด้วย (ป้ายตัวเลขเฉยๆ screen reader จะอ่านไม่ถึง)
+            tooltip: (ref.watch(chatUnreadCountProvider).value ?? 0) > 0
+                ? 'แชท มี ${ref.watch(chatUnreadCountProvider).value} ห้องที่ยังไม่อ่าน'
+                : 'แชท',
             // ป้ายตัวเลข = จำนวนห้องที่มีข้อความยังไม่อ่าน (0 = ซ่อนป้าย)
             icon: Badge(
               isLabelVisible:
@@ -451,56 +454,49 @@ class PostCard extends ConsumerWidget {
               children: [
                 // แตะสั้นๆ = like/ยกเลิกแบบเร็ว, กดค้าง = เปิดแผงเลือก
                 // emoji ทั้ง 7 แบบ (เหมือน Facebook/Messenger)
-                InkWell(
+                // ปุ่มทั้ง 3 ใต้โพสต์: ห่อด้วย _ActionTap ซึ่งบังคับพื้นที่แตะอย่างน้อย 48x48
+                // (เดิมประมาณ 26dp เล็กเกินเกณฑ์ Material/WCAG) และใส่ป้ายให้ screen reader
+                _ActionTap(
+                  label: post.myReaction == null
+                      ? 'กดถูกใจ กดค้างเพื่อเลือกรีแอคชั่น'
+                      : 'คุณรีแอคชั่น ${kReactionEmojis[post.myReaction] ?? ''} แตะเพื่อยกเลิก กดค้างเพื่อเปลี่ยน',
                   onTap: () => _quickTapReaction(context, ref),
                   onLongPress: () => _showReactionPicker(context, ref),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 4,
-                    ),
-                    // ถ้ายังไม่เคยกด reaction ใดๆ ให้โชว์ไอคอนหัวใจ
-                    // โปร่งแทน ถ้ากดแล้วโชว์ emoji ของ type นั้นจริง
-                    child: post.myReaction == null
-                        ? Icon(
-                            Icons.favorite_border,
-                            size: 18,
-                            color: Theme.of(context).colorScheme.primary,
-                          )
-                        : Text(
+                  // ถ้ายังไม่เคยกด reaction ใดๆ ให้โชว์ไอคอนหัวใจ
+                  // โปร่งแทน ถ้ากดแล้วโชว์ emoji ของ type นั้นจริง
+                  child: post.myReaction == null
+                      ? Icon(
+                          Icons.favorite_border,
+                          size: 20,
+                          color: Theme.of(context).colorScheme.primary,
+                        )
+                      : ExcludeSemantics(
+                          child: Text(
                             kReactionEmojis[post.myReaction] ?? '👍',
-                            style: const TextStyle(fontSize: 16),
+                            style: const TextStyle(fontSize: 18),
                           ),
-                  ),
+                        ),
                 ),
                 // แยกตัวเลขออกมาเป็นปุ่มของตัวเอง: แตะที่ตัวเลข = ดูว่าใคร
                 // รีแอคชั่นอะไรบ้าง (ไม่ใช่การกด like) ถ้ายังไม่มีใครกดก็ไม่เปิด
-                InkWell(
+                _ActionTap(
+                  label: '${post.likeCount} รีแอคชั่น',
+                  hint: post.likeCount > 0 ? 'แตะเพื่อดูรายชื่อ' : null,
                   onTap: post.likeCount > 0
                       ? () => showReactionsSheet(context, post.id)
                       : null,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 4,
-                    ),
-                    child: Text('${post.likeCount}'),
-                  ),
+                  child: ExcludeSemantics(child: Text('${post.likeCount}')),
                 ),
-                const SizedBox(width: 12),
-                InkWell(
+                const SizedBox(width: 8),
+                _ActionTap(
+                  label: '${post.commentCount} ความคิดเห็น',
+                  hint: 'แตะเพื่อเปิดดูและแสดงความคิดเห็น',
                   onTap: () => _openComments(context, ref),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 4,
-                    ),
+                  child: ExcludeSemantics(
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.mode_comment_outlined, size: 18),
+                        const Icon(Icons.mode_comment_outlined, size: 20),
                         const SizedBox(width: 4),
                         Text('${post.commentCount}'),
                       ],
@@ -510,6 +506,54 @@ class PostCard extends ConsumerWidget {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// ปุ่มแตะเล็กๆ ใต้โพสต์ (รีแอค / จำนวน / คอมเมนต์) ที่ถูกต้องตาม accessibility:
+/// - พื้นที่แตะอย่างน้อย 48x48 dp (minWidth/minHeight) แม้เนื้อหาข้างในเล็ก
+/// - Semantics ให้ screen reader อ่านเป็น "ปุ่ม + ป้าย + คำใบ้" ชุดเดียว
+///   (excludeSemantics: ตัดข้อความ/ไอคอนข้างในไม่ให้อ่านซ้ำ)
+class _ActionTap extends StatelessWidget {
+  const _ActionTap({
+    required this.label,
+    required this.child,
+    required this.onTap,
+    this.onLongPress,
+    this.hint,
+  });
+
+  final String label;
+  final String? hint;
+  final Widget child;
+  final VoidCallback? onTap; // null = ปุ่มกดไม่ได้ (เช่น ยังไม่มีใครรีแอค)
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      hint: hint,
+      excludeSemantics: true,
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        borderRadius: BorderRadius.circular(8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: child,
+            ),
+          ),
         ),
       ),
     );

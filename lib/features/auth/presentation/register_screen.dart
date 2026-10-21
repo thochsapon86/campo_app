@@ -135,7 +135,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                 TextFormField(
                   controller: _nameController,
-                  decoration: const InputDecoration(hintText: 'ชื่อ-นามสกุล'),
+                  decoration: const InputDecoration(labelText: 'ชื่อ-นามสกุล'),
                   validator: (v) => (v == null || v.trim().isEmpty)
                       ? 'กรุณากรอกชื่อ-นามสกุล'
                       : null,
@@ -145,7 +145,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(hintText: 'อีเมล'),
+                  decoration: const InputDecoration(labelText: 'อีเมล'),
                   validator: (v) {
                     if (v == null || v.trim().isEmpty) return 'กรุณากรอกอีเมล';
                     if (!v.contains('@')) return 'รูปแบบอีเมลไม่ถูกต้อง';
@@ -158,7 +158,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   controller: _codeController,
                   inputFormatters: [StudentCodeFormatter()],
                   decoration: const InputDecoration(
-                    hintText: 'รหัสนักศึกษา/อาจารย์',
+                    labelText: 'รหัสนักศึกษา/อาจารย์',
                     // ใส่ตัวอย่างให้เห็นชัดว่าต้องการรูปแบบไหน
                     helperText:
                         'นักศึกษา: 12 หลัก-เลขตรวจสอบ เช่น 116710903023-2',
@@ -185,7 +185,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 // คอลัมน์ (faculty, department) ใช้กรองฟีด/ค้นหาแยกกันได้
                 TextFormField(
                   controller: _facultyController,
-                  decoration: const InputDecoration(hintText: 'คณะ'),
+                  decoration: const InputDecoration(labelText: 'คณะ'),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? 'กรุณากรอกคณะ' : null,
                 ),
@@ -193,7 +193,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                 TextFormField(
                   controller: _departmentController,
-                  decoration: const InputDecoration(hintText: 'สาขา'),
+                  decoration: const InputDecoration(labelText: 'สาขา'),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? 'กรุณากรอกสาขา' : null,
                 ),
@@ -202,7 +202,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 TextFormField(
                   controller: _passwordController,
                   obscureText: true,
-                  decoration: const InputDecoration(hintText: 'รหัสผ่าน'),
+                  decoration: const InputDecoration(labelText: 'รหัสผ่าน'),
                   validator: (v) {
                     if (v == null || v.isEmpty) return 'กรุณากรอกรหัสผ่าน';
                     if (v.length < 6) {
@@ -216,7 +216,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 TextFormField(
                   controller: _confirmController,
                   obscureText: true,
-                  decoration: const InputDecoration(hintText: 'ยืนยันรหัสผ่าน'),
+                  decoration: const InputDecoration(
+                    labelText: 'ยืนยันรหัสผ่าน',
+                  ),
                   // เทียบกับค่าปัจจุบันใน _passwordController ตรงๆ แทนที่จะ
                   // เก็บค่าซ้ำ เพื่อให้ validate ถูกต้องเสมอแม้ผู้ใช้จะย้อน
                   // กลับไปแก้ช่องรหัสผ่านใหม่หลังพิมพ์ช่องนี้ไปแล้ว

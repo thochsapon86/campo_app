@@ -7,13 +7,25 @@ class AppColors {
   AppColors._();
 
   // Brand
-  static const primary = Color(0xFF3B82F6);
+  // Week 5 (accessibility): เดิม primary = #3B82F6 ให้ contrast กับขาวแค่ 3.68:1
+  // (ต่ำกว่าเกณฑ์ WCAG AA 4.5:1 สำหรับตัวอักษรปกติ) จึงเข้มขึ้นเป็น #2563EB = 5.17:1
+  // ยังเป็นโทนฟ้าเดิม ใช้ได้ทั้งปุ่ม (ตัวอักษรขาวบนฟ้า) และตัวอักษรสีฟ้าบนพื้นขาว
+  static const primary = Color(0xFF2563EB);
   static const primaryDark = Color(0xFF1E3A8A);
-  static const accent = Color(0xFFFBBF24);
+  static const accent = Color(
+    0xFFFBBF24,
+  ); // ใช้เป็นพื้นเท่านั้น ห้ามใช้เป็นสีตัวอักษรบนขาว (1.67:1)
+
+  // Dark mode: ฟ้าต้อง "สว่างขึ้น" ถึงจะอ่านบนพื้นเข้มได้ (#60A5FA บน #1E293B = 5.75:1)
+  // และตัวอักษรบนปุ่มฟ้าอ่อนใช้สีเข้ม (7.0:1) แทนขาว
+  static const primaryOnDark = Color(0xFF60A5FA);
 
   // Status
-  static const success = Color(0xFF22C55E);
-  static const error = Color(0xFFEF4444);
+  // success เดิม #22C55E ให้ contrast 2.28:1 บนขาว -> ใช้ #15803D (5.02:1) ถ้าเป็นตัวอักษร/ไอคอนสำคัญ
+  static const success = Color(0xFF15803D);
+  // error เดิม #EF4444 = 3.76:1 -> #DC2626 = 4.83:1 (dark mode ใช้ #F87171 = 5.29:1)
+  static const error = Color(0xFFDC2626);
+  static const errorOnDark = Color(0xFFF87171);
 
   // Light surface
   static const bgLight = Color(0xFFF8FAFC);
@@ -59,16 +71,27 @@ class AppTheme {
     required Color text,
     required Color muted,
   }) {
+    final isDark = brightness == Brightness.dark;
+    // สีที่ต้องต่างกันระหว่างโหมดสว่าง/มืด เพื่อให้ผ่าน contrast ทั้งสองโหมด
+    final primary = isDark ? AppColors.primaryOnDark : AppColors.primary;
+    final onPrimary = isDark ? AppColors.bgDark : Colors.white;
+    final error = isDark ? AppColors.errorOnDark : AppColors.error;
+    final onError = isDark ? AppColors.bgDark : Colors.white;
+
     final colorScheme = ColorScheme(
       brightness: brightness,
-      primary: AppColors.primary,
-      onPrimary: Colors.white,
+      primary: primary,
+      onPrimary: onPrimary,
       secondary: AppColors.accent,
       onSecondary: AppColors.textLight, // accent พื้นเหลือง ใช้ตัวอักษรเข้มเสมอ
-      error: AppColors.error,
-      onError: Colors.white,
+      error: error,
+      onError: onError,
       surface: surface,
       onSurface: text,
+      // ข้อความ/ไอคอนรอง (เช่น เวลา, ป้ายวันที่, แท็บที่ไม่ได้เลือก) ใช้สี muted
+      // ที่ผ่าน AA ทั้งสองโหมด แทนที่จะไปใช้ Colors.grey ที่ contrast ต่ำ (2.68:1)
+      onSurfaceVariant: muted,
+      outline: border,
     );
 
     return ThemeData(
@@ -93,9 +116,9 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style:
             ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.5),
+              backgroundColor: primary,
+              foregroundColor: onPrimary,
+              disabledBackgroundColor: primary.withOpacity(0.5),
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -103,15 +126,15 @@ class AppTheme {
             ).copyWith(
               overlayColor: WidgetStateProperty.resolveWith(
                 (states) => states.contains(WidgetState.pressed)
-                    ? AppColors.primaryDark.withValues(alpha: 0.2)
+                    ? AppColors.primaryDark.withOpacity(0.2)
                     : null,
               ),
             ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.primary),
+          foregroundColor: primary,
+          side: BorderSide(color: primary),
           padding: const EdgeInsets.symmetric(vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -119,7 +142,7 @@ class AppTheme {
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+        style: TextButton.styleFrom(foregroundColor: primary),
       ),
       // --- Input field: ตาม input border ใน mockup ---
       inputDecorationTheme: InputDecorationTheme(
@@ -140,11 +163,11 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: BorderSide(color: primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.error),
+          borderSide: BorderSide(color: error),
         ),
       ),
       // --- Card: .card { surface + border } ---
@@ -160,15 +183,15 @@ class AppTheme {
       // --- Bottom nav: ตาม mockup (active = primary, inactive = muted) ---
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: surface,
-        selectedItemColor: AppColors.primary,
+        selectedItemColor: primary,
         unselectedItemColor: muted,
         type: BottomNavigationBarType.fixed,
         showUnselectedLabels: true,
       ),
       // --- FAB: ปุ่มเพิ่มโพสต์กลมสีฟ้ากลางแถบล่าง ---
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: primary,
+        foregroundColor: onPrimary,
       ),
       // GoogleFonts.kanitTextTheme ครอบฟอนต์ Kanit ทับทุกสไตล์ข้อความ
       // (headline, title, body, label ฯลฯ) ในครั้งเดียว โดยยังคงสี/ขนาด

@@ -228,14 +228,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ),
             const SizedBox(width: 8),
             IconButton.filled(
+              tooltip: 'ส่งข้อความ',
               onPressed: _sending ? null : _send,
               icon: _sending
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onPrimary,
                       ),
                     )
                   : const Icon(Icons.send),
@@ -260,7 +261,7 @@ class _DateChip extends StatelessWidget {
       child: Text(
         label,
         style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: Colors.grey),
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
     );
   }
@@ -337,14 +338,18 @@ class _MessageBubble extends StatelessWidget {
         children: [
           Text(
             message.content,
-            style: TextStyle(color: isMine ? Colors.white : scheme.onSurface),
+            // onPrimary = ขาวบนฟ้าเข้ม (5.17:1) / เข้มบนฟ้าอ่อนใน dark mode (7.0:1)
+            style: TextStyle(
+              color: isMine ? scheme.onPrimary : scheme.onSurface,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
             time,
             style: TextStyle(
-              fontSize: 10,
-              color: isMine ? Colors.white70 : Colors.grey,
+              fontSize: 11,
+              // เดิม white70 / grey ให้ contrast แค่ 2.7-2.9:1 -> ใช้สีเต็มที่ผ่าน AA
+              color: isMine ? scheme.onPrimary : scheme.onSurfaceVariant,
             ),
           ),
         ],

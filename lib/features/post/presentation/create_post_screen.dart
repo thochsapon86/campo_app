@@ -115,6 +115,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: 'ปิด',
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
         ),
