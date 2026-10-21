@@ -39,6 +39,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   XFile? _video;
   bool _isSubmitting = false;
   String? _errorMessage;
+  String _visibility = 'public';
 
   @override
   void dispose() {
@@ -114,6 +115,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
             imageUrls: urls,
             groupId: widget.groupId,
             type: type,
+            visibility: _visibility,
           );
 
       if (mounted) {
@@ -161,6 +163,34 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('โพสต์ใน: ${widget.groupName ?? 'ฟีดรวม'}'),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _visibility,
+              decoration: const InputDecoration(
+                labelText: 'ผู้ที่เห็นโพสต์นี้',
+                prefixIcon: Icon(Icons.visibility_outlined),
+                border: OutlineInputBorder(),
+              ),
+              items: const [
+                DropdownMenuItem(
+                  value: 'public',
+                  child: Text('สาธารณะ — ทุกคนเห็นได้'),
+                ),
+                DropdownMenuItem(
+                  value: 'friends',
+                  child: Text('เพื่อน — คนที่คุณติดตามเห็นได้'),
+                ),
+                DropdownMenuItem(
+                  value: 'private',
+                  child: Text('ส่วนตัว — เห็นเฉพาะคุณ'),
+                ),
+              ],
+              onChanged: _isSubmitting
+                  ? null
+                  : (value) {
+                      if (value != null) setState(() => _visibility = value);
+                    },
+            ),
             const SizedBox(height: 12),
             Container(
               height: 140,

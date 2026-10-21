@@ -14,6 +14,7 @@ import '../../post/application/post_providers.dart';
 import '../../post/data/post_model.dart';
 import '../../post/presentation/comments_sheet.dart';
 import '../../post/presentation/reactions_sheet.dart';
+import '../../profile/application/profile_providers.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../report/presentation/report_dialog.dart';
 import '../../search/presentation/hashtag_search_screen.dart';
@@ -183,38 +184,73 @@ class PostCard extends ConsumerWidget {
   /// เปิด dialog แก้ไขข้อความโพสต์ มี TextField เติมข้อความเดิมไว้ให้แล้ว
   Future<void> _editPost(BuildContext context, WidgetRef ref) async {
     final controller = TextEditingController(text: post.content ?? '');
+    var selectedVisibility = post.visibility;
 
-    final newContent = await showDialog<String>(
+    final result = await showDialog<Map<String, String>>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('แก้ไขโพสต์'),
-        content: TextField(
-          controller: controller,
-          maxLines: 5,
-          autofocus: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('แก้ไขโพสต์'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: controller,
+                maxLines: 5,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'ข้อความ',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: selectedVisibility,
+                decoration: const InputDecoration(
+                  labelText: 'ผู้ที่เห็นโพสต์นี้',
+                  prefixIcon: Icon(Icons.visibility_outlined),
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'public', child: Text('สาธารณะ')),
+                  DropdownMenuItem(value: 'friends', child: Text('เพื่อน')),
+                  DropdownMenuItem(value: 'private', child: Text('ส่วนตัว')),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setDialogState(() => selectedVisibility = value);
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('ยกเลิก'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop({
+                'content': controller.text.trim(),
+                'visibility': selectedVisibility,
+              }),
+              child: const Text('บันทึก'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('ยกเลิก'),
-          ),
-          ElevatedButton(
-            // ส่งข้อความที่พิมพ์กลับออกไปตอนกดบันทึก (trim ตัดช่องว่างหัว
-            // ท้ายออกก่อน เหมือนกับตอนสร้างโพสต์ใหม่)
-            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('บันทึก'),
-          ),
-        ],
       ),
     );
 
-    // คืนค่า null ตอนกดยกเลิก หรือข้อความว่างเปล่าหลัง trim ไม่ต้องทำอะไรต่อ
-    if (newContent == null || newContent.isEmpty) return;
+    if (result == null) return;
 
     try {
       await ref
           .read(postRepositoryProvider)
-          .updatePost(postId: post.id, content: newContent);
+          .updatePost(
+            postId: post.id,
+            content: result['content'] ?? '',
+            visibility: result['visibility'] ?? 'public',
+          );
       ref.invalidate(feedProvider);
     } catch (e) {
       // เช็ค context.mounted ก่อนใช้ ScaffoldMessenger หลัง await เสมอ
@@ -362,6 +398,9 @@ class PostCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final following = isOwner
+        ? null
+        : ref.watch(isFollowingProvider(post.authorId));
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -405,6 +444,28 @@ class PostCard extends ConsumerWidget {
                                 _timeAgo(post.createdAt),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
+                              if (!isOwner && following != null)
+                                following.when(
+                                  data: (isFollowing) => Text(
+                                    isFollowing ? 'เพื่อน' : 'ยังไม่ได้ติดตาม',
+                                    style: TextStyle(
+                                      color: isFollowing
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                          : Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.color,
+                                      fontSize: 11,
+                                      fontWeight: isFollowing
+                                          ? FontWeight.w600
+                                          : null,
+                                    ),
+                                  ),
+                                  loading: () => const SizedBox.shrink(),
+                                  error: (_, _) => const SizedBox.shrink(),
+                                ),
                             ],
                           ),
                         ),
@@ -490,8 +551,6 @@ class PostCard extends ConsumerWidget {
                           ),
                         ),
                 ),
-                // แยกตัวเลขออกมาเป็นปุ่มของตัวเอง: แตะที่ตัวเลข = ดูว่าใคร
-                // รีแอคชั่นอะไรบ้าง (ไม่ใช่การกด like) ถ้ายังไม่มีใครกดก็ไม่เปิด
                 _ActionTap(
                   label: '${post.likeCount} รีแอคชั่น',
                   hint: post.likeCount > 0 ? 'แตะเพื่อดูรายชื่อ' : null,
@@ -500,7 +559,7 @@ class PostCard extends ConsumerWidget {
                       : null,
                   child: ExcludeSemantics(child: Text('${post.likeCount}')),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 2),
                 _ActionTap(
                   label: '${post.commentCount} ความคิดเห็น',
                   hint: 'แตะเพื่อเปิดดูและแสดงความคิดเห็น',
@@ -559,11 +618,11 @@ class _ActionTap extends StatelessWidget {
         onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(8),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
           child: Center(
             widthFactor: 1,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 3),
               child: child,
             ),
           ),

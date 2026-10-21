@@ -40,7 +40,35 @@ class PostRepository {
     final myReactions = await _fetchMyReactions(
       posts.map((p) => p.id).toList(),
     );
-    return posts.map((p) => p.copyWith(myReaction: myReactions[p.id])).toList();
+    final visible = await _filterVisiblePosts(posts);
+    return visible
+        .map((p) => p.copyWith(myReaction: myReactions[p.id]))
+        .toList();
+  }
+
+  /// กรองโพสต์ตามระดับการมองเห็นของเจ้าของโพสต์และรายการที่ติดตาม
+  Future<List<Post>> _filterVisiblePosts(List<Post> posts) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      return posts.where((post) => post.visibility == 'public').toList();
+    }
+
+    final followingRows = await _client
+        .from('follows')
+        .select('following_id')
+        .eq('follower_id', userId);
+    final followingIds = {
+      userId,
+      for (final row in followingRows as List) row['following_id'] as String,
+    };
+
+    return posts.where((post) {
+      if (post.visibility == 'private') return post.authorId == userId;
+      if (post.visibility == 'friends') {
+        return followingIds.contains(post.authorId);
+      }
+      return true;
+    }).toList();
   }
 
   /// ดึง reaction ของ user ปัจจุบันสำหรับแต่ละโพสต์ใน postIds ที่ส่งเข้ามา
@@ -76,7 +104,8 @@ class PostRepository {
         .map((row) => Post.fromJson(row as Map<String, dynamic>))
         .toList();
     final mine = await _fetchMyReactions(posts.map((p) => p.id).toList());
-    return posts.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
+    final visible = await _filterVisiblePosts(posts);
+    return visible.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
   }
 
   /// ดึงโพสต์ทั้งหมดในกลุ่มหนึ่ง (ใหม่สุดก่อน) พร้อมสถานะ reaction ของเรา
@@ -93,7 +122,8 @@ class PostRepository {
         .map((row) => Post.fromJson(row as Map<String, dynamic>))
         .toList();
     final mine = await _fetchMyReactions(posts.map((p) => p.id).toList());
-    return posts.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
+    final visible = await _filterVisiblePosts(posts);
+    return visible.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
   }
 
   Future<List<Post>> searchPostsByHashtag(String query) async {
@@ -110,7 +140,8 @@ class PostRepository {
         .map((row) => Post.fromJson(row as Map<String, dynamic>))
         .toList();
     final mine = await _fetchMyReactions(posts.map((p) => p.id).toList());
-    return posts.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
+    final visible = await _filterVisiblePosts(posts);
+    return visible.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
   }
 
   /// ดึงโพสต์เดียวตาม id (ใช้ในหน้ารายละเอียดโพสต์ที่เปิดจากแจ้งเตือน)
@@ -124,6 +155,8 @@ class PostRepository {
     if (row == null) return null;
 
     final post = Post.fromJson(row);
+    final visible = await _filterVisiblePosts([post]);
+    if (visible.isEmpty) return null;
     // ดึง reaction ของเราบนโพสต์นี้ด้วย ปุ่มจะได้โชว์สถานะถูกต้อง
     final mine = await _fetchMyReactions([post.id]);
     return post.copyWith(myReaction: mine[post.id]);
@@ -200,11 +233,13 @@ class PostRepository {
   Future<void> updatePost({
     required String postId,
     required String content,
+    required String visibility,
   }) async {
     await _client
         .from('posts')
         .update({
           'content': content,
+          'visibility': visibility,
           // is_edited ใช้โชว์ป้าย "แก้ไขแล้ว" บนโพสต์ได้ในอนาคต
           'is_edited': true,
           'updated_at': DateTime.now().toIso8601String(),
@@ -229,6 +264,7 @@ class PostRepository {
     List<String> imageUrls = const [],
     String? groupId,
     String type = 'image',
+    String visibility = 'public',
   }) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
@@ -241,6 +277,7 @@ class PostRepository {
       'content': content.isEmpty ? null : content,
       'media_urls': imageUrls,
       'group_id': groupId, // null = ฟีดหลัก
+      'visibility': visibility,
     });
   }
 
