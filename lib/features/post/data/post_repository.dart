@@ -233,11 +233,13 @@ class PostRepository {
   Future<void> updatePost({
     required String postId,
     required String content,
+    required String visibility,
   }) async {
     await _client
         .from('posts')
         .update({
           'content': content,
+          'visibility': visibility,
           // is_edited ใช้โชว์ป้าย "แก้ไขแล้ว" บนโพสต์ได้ในอนาคต
           'is_edited': true,
           'updated_at': DateTime.now().toIso8601String(),

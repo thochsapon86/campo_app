@@ -183,38 +183,73 @@ class PostCard extends ConsumerWidget {
   /// เปิด dialog แก้ไขข้อความโพสต์ มี TextField เติมข้อความเดิมไว้ให้แล้ว
   Future<void> _editPost(BuildContext context, WidgetRef ref) async {
     final controller = TextEditingController(text: post.content ?? '');
+    var selectedVisibility = post.visibility;
 
-    final newContent = await showDialog<String>(
+    final result = await showDialog<Map<String, String>>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('แก้ไขโพสต์'),
-        content: TextField(
-          controller: controller,
-          maxLines: 5,
-          autofocus: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('แก้ไขโพสต์'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: controller,
+                maxLines: 5,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'ข้อความ',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: selectedVisibility,
+                decoration: const InputDecoration(
+                  labelText: 'ผู้ที่เห็นโพสต์นี้',
+                  prefixIcon: Icon(Icons.visibility_outlined),
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'public', child: Text('สาธารณะ')),
+                  DropdownMenuItem(value: 'friends', child: Text('เพื่อน')),
+                  DropdownMenuItem(value: 'private', child: Text('ส่วนตัว')),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setDialogState(() => selectedVisibility = value);
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('ยกเลิก'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop({
+                'content': controller.text.trim(),
+                'visibility': selectedVisibility,
+              }),
+              child: const Text('บันทึก'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('ยกเลิก'),
-          ),
-          ElevatedButton(
-            // ส่งข้อความที่พิมพ์กลับออกไปตอนกดบันทึก (trim ตัดช่องว่างหัว
-            // ท้ายออกก่อน เหมือนกับตอนสร้างโพสต์ใหม่)
-            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('บันทึก'),
-          ),
-        ],
       ),
     );
 
-    // คืนค่า null ตอนกดยกเลิก หรือข้อความว่างเปล่าหลัง trim ไม่ต้องทำอะไรต่อ
-    if (newContent == null || newContent.isEmpty) return;
+    if (result == null) return;
 
     try {
       await ref
           .read(postRepositoryProvider)
-          .updatePost(postId: post.id, content: newContent);
+          .updatePost(
+            postId: post.id,
+            content: result['content'] ?? '',
+            visibility: result['visibility'] ?? 'public',
+          );
       ref.invalidate(feedProvider);
     } catch (e) {
       // เช็ค context.mounted ก่อนใช้ ScaffoldMessenger หลัง await เสมอ
