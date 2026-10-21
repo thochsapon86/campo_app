@@ -24,6 +24,13 @@ final isFollowingProvider = FutureProvider.autoDispose.family<bool, String>((
   return ref.watch(profileRepositoryProvider).isFollowing(userId);
 });
 
+final friendStatusProvider = FutureProvider.autoDispose.family<String, String>((
+  ref,
+  userId,
+) {
+  return ref.watch(profileRepositoryProvider).friendStatus(userId);
+});
+
 /// รายชื่อผู้ติดตาม / กำลังติดตาม ของผู้ใช้คนหนึ่ง
 final followersProvider = FutureProvider.autoDispose
     .family<List<Profile>, String>((ref, userId) {

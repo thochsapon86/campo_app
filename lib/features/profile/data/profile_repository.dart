@@ -46,6 +46,56 @@ class ProfileRepository {
         .eq('following_id', userId);
   }
 
+  /// สถานะแอดเพื่อน: none, pending_sent, pending_received หรือ friends
+  Future<String> friendStatus(String userId) async {
+    final sent = await _client
+        .from('friend_requests')
+        .select('status')
+        .eq('requester_id', _myId)
+        .eq('recipient_id', userId)
+        .maybeSingle();
+    if (sent != null) {
+      return sent['status'] == 'accepted' ? 'friends' : 'pending_sent';
+    }
+
+    final received = await _client
+        .from('friend_requests')
+        .select('status')
+        .eq('requester_id', userId)
+        .eq('recipient_id', _myId)
+        .maybeSingle();
+    if (received != null) {
+      return received['status'] == 'accepted' ? 'friends' : 'pending_received';
+    }
+    return 'none';
+  }
+
+  Future<void> sendFriendRequest(String userId) async {
+    await _client.from('friend_requests').upsert({
+      'requester_id': _myId,
+      'recipient_id': userId,
+      'status': 'pending',
+    }, onConflict: 'requester_id,recipient_id');
+  }
+
+  Future<void> acceptFriendRequest(String userId) async {
+    await _client
+        .from('friend_requests')
+        .update({'status': 'accepted'})
+        .eq('requester_id', userId)
+        .eq('recipient_id', _myId);
+  }
+
+  Future<void> removeFriend(String userId) async {
+    await _client
+        .from('friend_requests')
+        .delete()
+        .or(
+          'and(requester_id.eq.$_myId,recipient_id.eq.$userId),'
+          'and(requester_id.eq.$userId,recipient_id.eq.$_myId)',
+        );
+  }
+
   /// แก้ไขโปรไฟล์ตัวเอง (RLS profiles_update_own กันไว้ว่าแก้ได้เฉพาะแถวตัวเอง)
   /// ถ้า username ซ้ำกับคนอื่น Postgres จะโยน error code 23505 ให้หน้าจอจับเอง
   Future<void> updateProfile({
