@@ -96,6 +96,23 @@ class PostRepository {
     return posts.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
   }
 
+  Future<List<Post>> searchPostsByHashtag(String query) async {
+    final tag = query.trim().replaceFirst(RegExp(r'^#'), '');
+    if (tag.isEmpty) return [];
+
+    final response = await _client
+        .from('posts')
+        .select('*, profiles!posts_author_id_fkey(display_name, avatar_url)')
+        .ilike('content', '%#$tag%')
+        .order('created_at', ascending: false)
+        .limit(50);
+    final posts = (response as List)
+        .map((row) => Post.fromJson(row as Map<String, dynamic>))
+        .toList();
+    final mine = await _fetchMyReactions(posts.map((p) => p.id).toList());
+    return posts.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
+  }
+
   /// ดึงโพสต์เดียวตาม id (ใช้ในหน้ารายละเอียดโพสต์ที่เปิดจากแจ้งเตือน)
   /// คืน null ถ้าไม่พบ เช่น โพสต์ถูกลบไปแล้ว
   Future<Post?> fetchPost(String postId) async {
