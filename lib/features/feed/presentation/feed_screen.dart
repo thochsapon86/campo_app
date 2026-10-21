@@ -396,11 +396,28 @@ class PostCard extends ConsumerWidget {
     }
   }
 
+  Future<void> _followAuthor(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref.read(profileRepositoryProvider).follow(post.authorId);
+      ref.invalidate(isFollowingProvider(post.authorId));
+      ref.invalidate(feedProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('ติดตามไม่สำเร็จ: ${friendlyError(e)}')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final friendStatus = isOwner
         ? null
         : ref.watch(friendStatusProvider(post.authorId));
+    final isFollowing = isOwner
+        ? null
+        : ref.watch(isFollowingProvider(post.authorId));
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -447,32 +464,54 @@ class PostCard extends ConsumerWidget {
                                   const Spacer(),
                                   if (!isOwner && friendStatus != null)
                                     friendStatus.when(
-                                      data: (status) => Padding(
-                                        padding: const EdgeInsets.only(left: 8),
-                                        child: Text(
-                                          status == 'friends'
-                                              ? 'เพื่อน'
-                                              : status == 'pending_sent'
-                                              ? 'รอรับคำขอ'
-                                              : status == 'pending_received'
-                                              ? 'มีคำขอเป็นเพื่อน'
-                                              : 'ยังไม่เป็นเพื่อน',
-                                          style: TextStyle(
-                                            color: status == 'friends'
-                                                ? Theme.of(context)
+                                      data: (status) => status == 'friends'
+                                          ? Padding(
+                                              padding: const EdgeInsets.only(
+                                                left: 8,
+                                              ),
+                                              child: Text(
+                                                'เป็นเพื่อน',
+                                                style: TextStyle(
+                                                  color: Theme.of(context)
                                                       .colorScheme
-                                                      .primary
-                                                : Theme.of(context)
-                                                      .textTheme
-                                                      .bodySmall
-                                                      ?.color,
-                                            fontSize: 11,
-                                            fontWeight: status == 'friends'
-                                                ? FontWeight.w600
-                                                : null,
-                                          ),
-                                        ),
-                                      ),
+                                                      .primary,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            )
+                                          : isFollowing?.when(
+                                                  data: (following) => TextButton(
+                                                    onPressed: following
+                                                        ? null
+                                                        : () => _followAuthor(
+                                                            context,
+                                                            ref,
+                                                          ),
+                                                    style: TextButton.styleFrom(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 6,
+                                                          ),
+                                                      minimumSize: Size.zero,
+                                                      tapTargetSize:
+                                                          MaterialTapTargetSize
+                                                              .shrinkWrap,
+                                                    ),
+                                                    child: const Text('ติดตาม'),
+                                                  ),
+                                                  loading: () =>
+                                                      const SizedBox.shrink(),
+                                                  error: (_, _) => TextButton(
+                                                    onPressed: () =>
+                                                        _followAuthor(
+                                                          context,
+                                                          ref,
+                                                        ),
+                                                    child: const Text('ติดตาม'),
+                                                  ),
+                                                ) ??
+                                                const SizedBox.shrink(),
                                       loading: () => const SizedBox.shrink(),
                                       error: (_, _) => const SizedBox.shrink(),
                                     ),
