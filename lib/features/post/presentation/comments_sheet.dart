@@ -145,7 +145,9 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('เลือกรูป/วิดีโอไม่สำเร็จ: ${friendlyError(e)}')),
+        SnackBar(
+          content: Text('เลือกรูป/วิดีโอไม่สำเร็จ: ${friendlyError(e)}'),
+        ),
       );
     }
   }
@@ -271,9 +273,7 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
         return Padding(
           // ดัน padding ด้านล่างขึ้นตามความสูงคีย์บอร์ดที่เด้งขึ้นมา
           // ไม่งั้นช่องพิมพ์คอมเมนต์จะโดนคีย์บอร์ดบังตอนพิมพ์
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
+          padding: EdgeInsets.zero,
           child: Column(
             children: [
               const SizedBox(height: 12),
@@ -387,7 +387,9 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                                     if (comment.parsedContent.text.isNotEmpty)
                                       Text(comment.parsedContent.text),
                                     for (final attachment
-                                        in comment.parsedContent.attachments) ...[
+                                        in comment
+                                            .parsedContent
+                                            .attachments) ...[
                                       const SizedBox(height: 4),
                                       RemoteMediaView(attachment: attachment),
                                       if (attachment.kind == 'gif')
@@ -444,28 +446,60 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(
-                      height: 48,
-                      child: TextField(
-                        controller: _controller,
-                        decoration: const InputDecoration(
-                          hintText: 'แสดงความคิดเห็น...',
-                          border: InputBorder.none,
-                        ),
-                        // กด enter ที่คีย์บอร์ดก็ส่ง comment ได้เลย ไม่ต้อง
-                        // กดปุ่มส่งเสมอไป สะดวกกว่าตอนพิมพ์ด้วยคีย์บอร์ดจริง
-                        onSubmitted: (_) => _isSending ? null : _send(),
-                      ),
+                    PendingMediaStrip(
+                      media: _pendingMedia,
+                      enabled: !_isSending,
+                      onRemove: (index) =>
+                          setState(() => _pendingMedia.removeAt(index)),
                     ),
-                    IconButton(
-                      onPressed: _isSending ? null : _send,
-                      icon: _isSending
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.send),
+                    Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'ใช้อิโมจิ',
+                          onPressed: _isSending ? null : _openKeyboard,
+                          icon: const Icon(Icons.emoji_emotions_outlined),
+                        ),
+                        IconButton(
+                          tooltip: 'เลือก GIF จาก GIPHY',
+                          onPressed: _isSending ? null : _pickGif,
+                          icon: const Icon(Icons.gif_box_outlined),
+                        ),
+                        IconButton(
+                          tooltip: 'แนบรูปหรือวิดีโอสั้น',
+                          onPressed: _isSending || _pendingMedia.length >= 4
+                              ? null
+                              : _pickMedia,
+                          icon: const Icon(Icons.attach_file),
+                        ),
+                        Expanded(
+                          child: SizedBox(
+                            height: 44,
+                            child: TextField(
+                              controller: _controller,
+                              focusNode: _inputFocusNode,
+                              decoration: const InputDecoration(
+                                hintText: 'แสดงความคิดเห็น...',
+                                border: InputBorder.none,
+                              ),
+                              // กด enter ที่คีย์บอร์ดก็ส่ง comment ได้เลย ไม่ต้อง
+                              // กดปุ่มส่งเสมอไป สะดวกกว่าตอนพิมพ์ด้วยคีย์บอร์ดจริง
+                              onSubmitted: (_) => _isSending ? null : _send(),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _isSending ? null : _send,
+                          icon: _isSending
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.send),
+                        ),
+                      ],
                     ),
                   ],
                 ),

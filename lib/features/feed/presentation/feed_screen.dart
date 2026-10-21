@@ -14,6 +14,7 @@ import '../../post/application/post_providers.dart';
 import '../../post/data/post_model.dart';
 import '../../post/presentation/comments_sheet.dart';
 import '../../post/presentation/reactions_sheet.dart';
+import '../../profile/application/profile_providers.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../report/presentation/report_dialog.dart';
 import '../../search/presentation/hashtag_search_screen.dart';
@@ -397,6 +398,9 @@ class PostCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final following = isOwner
+        ? null
+        : ref.watch(isFollowingProvider(post.authorId));
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -440,6 +444,28 @@ class PostCard extends ConsumerWidget {
                                 _timeAgo(post.createdAt),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
+                              if (!isOwner && following != null)
+                                following.when(
+                                  data: (isFollowing) => Text(
+                                    isFollowing ? 'เพื่อน' : 'ยังไม่ได้ติดตาม',
+                                    style: TextStyle(
+                                      color: isFollowing
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                          : Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.color,
+                                      fontSize: 11,
+                                      fontWeight: isFollowing
+                                          ? FontWeight.w600
+                                          : null,
+                                    ),
+                                  ),
+                                  loading: () => const SizedBox.shrink(),
+                                  error: (_, _) => const SizedBox.shrink(),
+                                ),
                             ],
                           ),
                         ),
@@ -535,7 +561,7 @@ class PostCard extends ConsumerWidget {
                       : null,
                   child: ExcludeSemantics(child: Text('${post.likeCount}')),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 2),
                 _ActionTap(
                   label: '${post.commentCount} ความคิดเห็น',
                   hint: 'แตะเพื่อเปิดดูและแสดงความคิดเห็น',
@@ -594,11 +620,11 @@ class _ActionTap extends StatelessWidget {
         onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(8),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
           child: Center(
             widthFactor: 1,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 3),
               child: child,
             ),
           ),
