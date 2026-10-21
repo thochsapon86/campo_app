@@ -8,7 +8,9 @@ import '../../post/application/post_providers.dart';
 import '../../post/data/post_model.dart';
 
 class HashtagSearchScreen extends ConsumerStatefulWidget {
-  const HashtagSearchScreen({super.key});
+  const HashtagSearchScreen({super.key, this.initialQuery});
+
+  final String? initialQuery;
 
   @override
   ConsumerState<HashtagSearchScreen> createState() =>
@@ -21,6 +23,18 @@ class _HashtagSearchScreenState extends ConsumerState<HashtagSearchScreen> {
   bool _loading = false;
   bool _searched = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final initialQuery = widget.initialQuery;
+    if (initialQuery != null && initialQuery.trim().isNotEmpty) {
+      _controller.text = initialQuery;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _search();
+      });
+    }
+  }
 
   @override
   void dispose() {

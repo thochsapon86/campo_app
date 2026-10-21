@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/utils/error_message.dart';
 import '../../../shared_widgets/post_images.dart';
 import '../../../shared_widgets/post_video.dart';
+import '../../../shared_widgets/hashtag_text.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../../chat/application/chat_providers.dart';
 import '../../chat/presentation/chat_list_screen.dart';
@@ -15,6 +16,7 @@ import '../../post/presentation/comments_sheet.dart';
 import '../../post/presentation/reactions_sheet.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../report/presentation/report_dialog.dart';
+import '../../search/presentation/hashtag_search_screen.dart';
 import '../../search/presentation/user_search_screen.dart';
 
 /// แปลงชนิด reaction (ตรงกับ reaction_type enum ใน schema) เป็น emoji
@@ -444,7 +446,14 @@ class PostCard extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             if (post.content != null && post.content!.isNotEmpty)
-              Text(post.content!),
+              HashtagText(
+                text: post.content!,
+                onTap: (hashtag) => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => HashtagSearchScreen(initialQuery: hashtag),
+                  ),
+                ),
+              ),
             // รูปในโพสต์ (ถ้ามี) — 1 รูปภาพใหญ่ / หลายรูปเป็นกริด แตะเพื่อดูเต็มจอ
             if (post.mediaUrls.isNotEmpty) ...[
               const SizedBox(height: 8),
