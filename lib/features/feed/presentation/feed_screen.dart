@@ -11,10 +11,10 @@ import '../../../shared_widgets/user_avatar.dart';
 import '../../chat/application/chat_providers.dart';
 import '../../chat/presentation/chat_list_screen.dart';
 import '../../post/application/post_providers.dart';
+import '../../profile/application/profile_providers.dart';
 import '../../post/data/post_model.dart';
 import '../../post/presentation/comments_sheet.dart';
 import '../../post/presentation/reactions_sheet.dart';
-import '../../profile/application/profile_providers.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../report/presentation/report_dialog.dart';
 import '../../search/presentation/hashtag_search_screen.dart';
@@ -398,9 +398,9 @@ class PostCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final following = isOwner
+    final friendStatus = isOwner
         ? null
-        : ref.watch(isFollowingProvider(post.authorId));
+        : ref.watch(friendStatusProvider(post.authorId));
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -444,16 +444,21 @@ class PostCard extends ConsumerWidget {
                                       ),
                                     ),
                                   ),
-                                  if (!isOwner && following != null)
-                                    following.when(
-                                      data: (isFollowing) => Padding(
+                                  const Spacer(),
+                                  if (!isOwner && friendStatus != null)
+                                    friendStatus.when(
+                                      data: (status) => Padding(
                                         padding: const EdgeInsets.only(left: 8),
                                         child: Text(
-                                          isFollowing
+                                          status == 'friends'
                                               ? 'เพื่อน'
-                                              : 'ยังไม่ได้ติดตาม',
+                                              : status == 'pending_sent'
+                                              ? 'รอรับคำขอ'
+                                              : status == 'pending_received'
+                                              ? 'มีคำขอเป็นเพื่อน'
+                                              : 'ยังไม่เป็นเพื่อน',
                                           style: TextStyle(
-                                            color: isFollowing
+                                            color: status == 'friends'
                                                 ? Theme.of(context)
                                                       .colorScheme
                                                       .primary
@@ -462,7 +467,7 @@ class PostCard extends ConsumerWidget {
                                                       .bodySmall
                                                       ?.color,
                                             fontSize: 11,
-                                            fontWeight: isFollowing
+                                            fontWeight: status == 'friends'
                                                 ? FontWeight.w600
                                                 : null,
                                           ),

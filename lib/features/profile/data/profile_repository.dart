@@ -96,6 +96,18 @@ class ProfileRepository {
         );
   }
 
+  Future<List<FriendRequest>> fetchIncomingFriendRequests() async {
+    final rows = await _client
+        .from('friend_requests')
+        .select(
+          'id, requester_id, created_at, requester_profile:profiles!friend_requests_requester_id_fkey(*)',
+        )
+        .eq('recipient_id', _myId)
+        .eq('status', 'pending')
+        .order('created_at', ascending: false);
+    return rows.map((row) => FriendRequest.fromJson(row)).toList();
+  }
+
   /// แก้ไขโปรไฟล์ตัวเอง (RLS profiles_update_own กันไว้ว่าแก้ได้เฉพาะแถวตัวเอง)
   /// ถ้า username ซ้ำกับคนอื่น Postgres จะโยน error code 23505 ให้หน้าจอจับเอง
   Future<void> updateProfile({

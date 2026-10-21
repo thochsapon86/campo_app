@@ -59,3 +59,27 @@ class Profile {
     }
   }
 }
+
+class FriendRequest {
+  final String id;
+  final String requesterId;
+  final DateTime createdAt;
+  final Profile requester;
+
+  const FriendRequest({
+    required this.id,
+    required this.requesterId,
+    required this.createdAt,
+    required this.requester,
+  });
+
+  factory FriendRequest.fromJson(Map<String, dynamic> json) {
+    final profileJson = json['requester_profile'] as Map<String, dynamic>;
+    return FriendRequest(
+      id: json['id'] as String,
+      requesterId: json['requester_id'] as String,
+      createdAt: DateTime.parse(json['created_at'] as String),
+      requester: Profile.fromJson(profileJson),
+    );
+  }
+}

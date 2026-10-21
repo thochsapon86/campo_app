@@ -1,142 +1,111 @@
 # Campo
 
-Campo is a Flutter social network for RMUTT students, lecturers, and staff. It uses Supabase for authentication, PostgreSQL data, realtime chat, and media storage.
+Campo คือแอป Social Network สำหรับนักศึกษา อาจารย์ และบุคลากรของ RMUTT พัฒนาด้วย Flutter และใช้ Supabase เป็นระบบหลังบ้าน
 
-## Features
+## ฟีเจอร์ปัจจุบัน
 
-- Email registration, login, profile editing, avatar cropping, and public/private profiles
-- Timeline feed sorted by newest posts
-- Text, image, and short-video posts
-- Edit/delete your own posts
-- Post visibility: public, friends (people you follow), or private
-- Like, dislike, emoji reactions, reaction counts, and comments
-- Comments with emoji, GIPHY, images, and short videos
-- User and hashtag search in one search box
-- Tappable hashtags with a page showing matching posts
-- Follow/unfollow users and see follow status in the feed
-- One-to-one chat with text, images, GIFs, and videos
-- Create, edit, join, leave, and delete course groups
-- Group timelines with posts and comments
-- In-app notifications and post reporting
-- Light and dark themes
+- สมัครสมาชิก เข้าสู่ระบบ แก้ไขโปรไฟล์ และเปลี่ยนรูปโปรไฟล์
+- โปรไฟล์สาธารณะและการค้นหาผู้ใช้จากชื่อหรือ username
+- ติดตามและเลิกติดตามผู้ใช้
+- แอดเพื่อน รับคำขอ ปฏิเสธคำขอ ยกเลิกคำขอ และลบเพื่อน
+- หน้าคำขอเป็นเพื่อน พร้อมปุ่มรับหรือปฏิเสธ และแจ้งเตือนคำขอใหม่
+- ฟีดเรียงโพสต์จากใหม่ไปเก่า พร้อมแสดงสถานะความสัมพันธ์กับเจ้าของโพสต์
+- สร้าง แก้ไข และลบโพสต์ข้อความ รูปภาพ และวิดีโอสั้น
+- กำหนดการมองเห็นโพสต์เป็นสาธารณะ เพื่อน หรือส่วนตัว รวมถึงแก้ไขโพสต์เก่าได้
+- กดถูกใจ ไม่ถูกใจ และรีแอคชัน emoji พร้อมตัวเลขสรุปรีแอคชัน
+- แสดงความคิดเห็นพร้อม emoji, GIF จาก GIPHY, รูปภาพ และวิดีโอสั้น
+- ค้นหาและกด hashtag เพื่อดูโพสต์ทั้งหมดที่ใช้ hashtag นั้น
+- แชตแบบ 1 ต่อ 1 ส่งข้อความ รูปภาพ GIF และวิดีโอ
+- สร้าง แก้ไข เข้าร่วม ออกจาก และลบกลุ่ม พร้อมฟีดภายในกลุ่ม
+- รายงานโพสต์ที่ไม่เหมาะสม
+- แจ้งเตือนการติดตาม รีแอคชัน คอมเมนต์ และคำขอเป็นเพื่อนแบบ in-app
+- รองรับธีมสว่างและมืด
 
-## Tech stack
+## เทคโนโลยี
 
 - Flutter / Dart
-- Riverpod for state management
-- Supabase: Auth, PostgreSQL, Realtime, and Storage
-- `video_player` for short videos
-- `image_picker` for images and videos
-- GIPHY API for GIF search
+- Riverpod สำหรับจัดการ state
+- Supabase Auth, PostgreSQL, Realtime และ Storage
+- video_player สำหรับเล่นวิดีโอสั้น
+- image_picker สำหรับเลือกรูปภาพและวิดีโอ
+- GIPHY API สำหรับค้นหา GIF
 
-## Requirements
+## การติดตั้ง
 
-- Flutter SDK with Dart 3.13.1 or newer
-- Android Studio or Xcode, depending on the target platform
-- A Supabase project with the Campo schema, tables, RLS policies, Storage bucket, and Realtime configuration
-- A GIPHY API key for GIF search
+1. ติดตั้ง Flutter SDK และ Dart 3.13.1 ขึ้นไป แล้วตรวจสอบด้วย flutter doctor
+2. Clone โปรเจคและติดตั้งแพ็กเกจ:
 
-Check the local Flutter installation:
+       git clone <repository-url>
+       cd campo
+       flutter pub get
 
-```bash
-flutter doctor
-```
+3. สร้างไฟล์ .env ที่ root:
 
-## Installation
+       SUPABASE_URL=https://your-project.supabase.co
+       SUPABASE_ANON_KEY=your-publishable-or-anon-key
+       GIPHY_API_KEY=your-giphy-api-key
 
-1. Clone the repository:
+   ห้ามใช้ service_role key ในแอปมือถือ และห้าม commit ไฟล์ .env
 
-   ```bash
-   git clone <repository-url>
-   cd campo
-   ```
+4. ตั้งค่า Supabase ให้มีตารางและ policy ที่แอปใช้ เช่น profiles, posts, comments, reactions, follows, friend_requests, notifications, groups, group_members, conversations, conversation_participants, messages และ reports
 
-2. Install dependencies:
+   ตาราง friend_requests ต้องให้ผู้ใช้เห็นคำขอที่ตนส่งหรือได้รับ และผู้รับเปลี่ยนสถานะเป็น accepted ได้ ต้องมี trigger สร้าง notification ที่มี type = 'friend_request' เมื่อมีคำขอใหม่ หาก notifications.type เป็น text/varchar ไม่ต้องสร้าง enum public.notification_type
 
-   ```bash
-   flutter pub get
-   ```
+   หากใช้ enum post_visibility ต้องมีค่า friends:
 
-3. Create a `.env` file in the project root:
+       ALTER TYPE public.post_visibility
+       ADD VALUE IF NOT EXISTS 'friends';
 
-   ```env
-   SUPABASE_URL=https://your-project.supabase.co
-   SUPABASE_ANON_KEY=your-publishable-or-anon-key
-   GIPHY_API_KEY=your-giphy-api-key
-   ```
+   โปรเจคนี้ไม่มีโฟลเดอร์ migration ของ Supabase แล้ว ให้จัดการ schema และ policy ผ่าน Supabase project เอง
 
-   Use only the public/publishable Supabase key. Never put a `service_role` or secret key in the app, and do not commit `.env`.
+5. รันแอปด้วย flutter run
 
-4. Configure Supabase before starting the app. The project expects tables including `profiles`, `posts`, `comments`, `reactions`, `follows`, `notifications`, `groups`, `group_members`, `conversations`, `conversation_participants`, `messages`, and `reports`, together with suitable RLS policies.
+## ฟีเจอร์และวิธีใช้งาน
 
-   The repository does not contain the Supabase schema or migration folder. Apply the schema and policies from your Supabase project separately. For the current post visibility enum, the database must support:
+- ฟีด: ดูโพสต์เรียงใหม่ไปเก่า สร้าง/แก้ไข/ลบโพสต์ข้อความ รูปภาพ หรือวิดีโอสั้น และเลือกการมองเห็นเป็นสาธารณะ เพื่อน หรือส่วนตัว
+- โซเชียล: ติดตาม/เลิกติดตาม แอดเพื่อน รับ/ปฏิเสธ/ยกเลิกคำขอ และลบเพื่อน โดยสถานะจะแสดงในฟีด
+- การโต้ตอบ: กดถูกใจ ไม่ถูกใจ รีแอคชัน emoji แสดงความคิดเห็น แนบ emoji, GIF, รูปภาพ และวิดีโอสั้น
+- การค้นหา: ค้นหาผู้ใช้และ hashtag ในช่องเดียว และแตะ hashtag เพื่อดูโพสต์ที่เกี่ยวข้อง
+- แชต: สนทนาแบบ 1 ต่อ 1 พร้อมส่งข้อความ รูปภาพ GIF และวิดีโอ
+- กลุ่ม: สร้าง แก้ไข เข้าร่วม ออกจาก และลบกลุ่ม พร้อมฟีดภายในกลุ่ม
+- การแจ้งเตือน: ติดตาม รีแอคชัน คอมเมนต์ และคำขอเป็นเพื่อนแบบ in-app
 
-   ```sql
-   ALTER TYPE public.post_visibility
-   ADD VALUE IF NOT EXISTS 'friends';
-   ```
+## ข้อจำกัดสื่อ
 
-5. Start the app:
+- รูปภาพสูงสุด 4 รูปต่อโพสต์ และวิดีโอสั้น 1 ไฟล์ต่อโพสต์
+- รูปภาพประมาณไม่เกิน 5 MB และวิดีโอประมาณไม่เกิน 50 MB ต่อไฟล์
+- รองรับ JPEG, PNG, WebP, GIF, MP4, MOV, M4V และ WebM ตาม Storage policy
+- GIF จาก GIPHY เก็บเป็น URL ไม่ได้อัปโหลดเข้า Storage
 
-   ```bash
-   flutter run
-   ```
+## คำสั่งที่ใช้บ่อย
 
-## Basic usage
+    flutter pub get
+    flutter analyze
+    flutter test
+    flutter build apk --release
 
-1. Register or sign in.
-2. Open the feed to view posts.
-3. Tap the create-post button to publish text, images, or a short video.
-4. Choose who can see each post: public, friends, or private.
-5. Use the search icon to search users and hashtags together.
-6. Open a post to react, comment, attach media, or report it.
-7. Open Chat to start a one-to-one conversation.
-8. Open Groups to create or join a course group.
+## แนวทางทดสอบฟีเจอร์เพื่อน
 
-## Media limits
+ใช้บัญชีทดสอบ 2 บัญชี:
 
-- Up to four images per post
-- One short video per post
-- Images: approximately 5 MB per file
-- Videos: approximately 50 MB per file
-- Supported media includes JPEG, PNG, WebP, GIF, MP4, MOV, M4V, and WebM, subject to Storage policies
-- GIPHY GIFs are stored as URLs rather than uploaded to Storage
+1. บัญชี A เปิดโปรไฟล์ B แล้วกด แอดเพื่อน
+2. ตรวจสอบว่าบัญชี B เห็นแจ้งเตือนและคำขอในหน้าคำขอเป็นเพื่อน
+3. ทดสอบ รับคำขอ และตรวจสอบว่าทั้งสองบัญชีแสดงสถานะ เพื่อน
+4. ทดสอบ ปฏิเสธคำขอ และตรวจสอบว่าคำขอหายไป
+5. ทดสอบ ยกเลิกคำขอจากบัญชีผู้ส่ง ระบบต้องถามยืนยันก่อน และหลังยืนยันสถานะในฟีดต้องเปลี่ยนทันที
 
-## Common commands
+## โครงสร้างโปรเจค
 
-```bash
-flutter pub get
-flutter analyze
-flutter test
-flutter build apk --release
-```
+    lib/
+    ├── core/                  theme และ utility กลาง
+    ├── data/                  repository และ service ที่ใช้ร่วมกัน
+    ├── features/              auth, feed, post, profile, search, chat, groups และ reports
+    └── shared_widgets/        widget ที่ใช้ซ้ำ เช่น avatar และตัวเลือกสื่อ
 
-## Testing checklist
+## ความปลอดภัย
 
-- Register and sign in with a test account.
-- Create public, friends, and private posts, then verify visibility with another account.
-- Edit an old post and change its visibility.
-- Test image, video, emoji, GIPHY, and comment attachments.
-- Test follow/unfollow and the status shown in the feed.
-- Test user/hashtag search and tapping a hashtag.
-- Test one-to-one chat and group membership actions.
-
-## Project structure
-
-```text
-lib/
-├── core/                 Theme and shared utilities
-├── data/                 Shared repositories such as Storage and GIPHY
-├── features/             Auth, feed, posts, profiles, search, chat, groups, reports, and settings
-└── shared_widgets/       Reusable avatars, media, hashtag, and picker widgets
-```
-
-Each feature is organized into `data`, `application`, and `presentation` layers where appropriate.
-
-## Security notes
-
-- Enable Row Level Security on every Supabase table.
-- Enforce ownership and post visibility in database policies, not only in the UI.
-- Never ship a `service_role` key in the mobile app.
-- Review Storage policies for uploads and reads.
-- Treat the current in-app notifications as non-push notifications.
+- เปิด Row Level Security ให้ทุกตารางใน Supabase
+- บังคับสิทธิ์การอ่านโพสต์และสิทธิ์แก้ไขที่ database policy ไม่ใช่เฉพาะ UI
+- ห้ามใส่ service_role key ในแอป
+- ตรวจสอบ Storage policy สำหรับการอัปโหลดและอ่านไฟล์
+- การแจ้งเตือนปัจจุบันเป็น in-app notification ไม่ใช่ push notification

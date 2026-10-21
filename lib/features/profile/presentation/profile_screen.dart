@@ -65,6 +65,24 @@ class ProfileScreen extends ConsumerWidget {
       } else if (status == 'pending_received') {
         await repo.acceptFriendRequest(targetId);
       } else if (status == 'pending_sent') {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('ยกเลิกคำขอเป็นเพื่อน?'),
+            content: const Text('ต้องการยกเลิกคำขอเป็นเพื่อนนี้หรือไม่'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('ไม่ใช่'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('ยกเลิกคำขอ'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true) return;
         await repo.removeFriend(targetId);
       } else {
         await repo.sendFriendRequest(targetId);
@@ -79,6 +97,8 @@ class ProfileScreen extends ConsumerWidget {
       }
     } finally {
       ref.invalidate(friendStatusProvider(targetId));
+      ref.invalidate(incomingFriendRequestsProvider);
+      ref.invalidate(feedProvider);
     }
   }
 
