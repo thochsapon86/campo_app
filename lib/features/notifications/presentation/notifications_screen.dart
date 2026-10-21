@@ -30,6 +30,8 @@ class NotificationsScreen extends ConsumerWidget {
         return Icons.mode_comment;
       case 'follow':
         return Icons.person_add;
+      case 'friend_request':
+        return Icons.person_add_alt_1;
       default:
         return Icons.notifications;
     }
@@ -47,7 +49,9 @@ class NotificationsScreen extends ConsumerWidget {
       ref.invalidate(notificationsProvider);
     }
     // ติดตาม -> เปิดโปรไฟล์คนที่มาติดตามเรา
-    if (n.type == 'follow' && n.actorId != null && context.mounted) {
+    if ((n.type == 'follow' || n.type == 'friend_request') &&
+        n.actorId != null &&
+        context.mounted) {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => ProfileScreen(userId: n.actorId)),
       );
