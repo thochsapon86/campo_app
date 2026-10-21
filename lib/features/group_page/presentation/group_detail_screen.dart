@@ -74,6 +74,82 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
     return ok == true;
   }
 
+  Future<void> _editGroup(Group group) async {
+    final nameController = TextEditingController(text: group.name);
+    final descriptionController = TextEditingController(
+      text: group.description ?? '',
+    );
+    final formKey = GlobalKey<FormState>();
+
+    final values = await showDialog<(String, String)?>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('แก้ไขกลุ่ม'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: nameController,
+                maxLength: 60,
+                decoration: const InputDecoration(labelText: 'ชื่อกลุ่ม'),
+                validator: (value) {
+                  if ((value?.trim().length ?? 0) < 3) {
+                    return 'ชื่อกลุ่มต้องมีอย่างน้อย 3 ตัวอักษร';
+                  }
+                  return null;
+                },
+              ),
+              TextFormField(
+                controller: descriptionController,
+                maxLength: 300,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'คำอธิบายกลุ่ม'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('ยกเลิก'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.of(dialogContext).pop((
+                  nameController.text.trim(),
+                  descriptionController.text.trim(),
+                ));
+              }
+            },
+            child: const Text('บันทึก'),
+          ),
+        ],
+      ),
+    );
+    nameController.dispose();
+    descriptionController.dispose();
+
+    if (values == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(groupRepositoryProvider)
+          .updateGroup(
+            groupId: group.id,
+            name: values.$1,
+            description: values.$2,
+          );
+      _refreshAll();
+    } catch (e) {
+      _toast('แก้ไขกลุ่มไม่สำเร็จ: ${friendlyError(e)}');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _leave(Group g) async {
     if (!await _confirm(
       'ออกจากกลุ่ม?',
@@ -152,11 +228,14 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
             PopupMenuButton<String>(
               onSelected: (v) {
                 if (v == 'members') _openMembers(group, isOwner);
+                if (v == 'edit') _editGroup(group);
                 if (v == 'leave') _leave(group);
                 if (v == 'delete') _delete(group);
               },
               itemBuilder: (_) => [
                 const PopupMenuItem(value: 'members', child: Text('สมาชิก')),
+                if (isOwner)
+                  const PopupMenuItem(value: 'edit', child: Text('แก้ไขกลุ่ม')),
                 if (group.isMember && !isOwner)
                   const PopupMenuItem(
                     value: 'leave',
