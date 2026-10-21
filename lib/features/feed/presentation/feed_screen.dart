@@ -89,6 +89,7 @@ class FeedScreen extends ConsumerWidget {
         // ว่าโหลดเสร็จแล้วเมื่อไหร่ (ไม่งั้นวงกลมหมุนจะไม่ยอมหายไป)
         onRefresh: () async {
           ref.invalidate(feedProvider);
+          ref.invalidate(friendStatusProvider);
           await ref.read(feedProvider.future);
         },
         child: feedAsync.when(

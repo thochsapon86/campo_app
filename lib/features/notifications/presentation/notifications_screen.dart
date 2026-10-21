@@ -50,12 +50,16 @@ class NotificationsScreen extends ConsumerWidget {
       ref.invalidate(notificationsProvider);
     }
     // ติดตาม -> เปิดโปรไฟล์คนที่มาติดตามเรา
-    if ((n.type == 'follow' || n.type == 'friend_request') &&
-        n.actorId != null &&
-        context.mounted) {
+    if (n.type == 'follow' && n.actorId != null && context.mounted) {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => ProfileScreen(userId: n.actorId)),
       );
+      return;
+    }
+    if (n.type == 'friend_request' && context.mounted) {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const FriendRequestsScreen()));
       return;
     }
     // รีแอคชั่น/คอมเมนต์ -> ไปหน้าโพสต์นั้น (follow ไม่มี refId จึงไม่ไปไหน)
