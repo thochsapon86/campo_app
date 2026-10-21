@@ -396,28 +396,11 @@ class PostCard extends ConsumerWidget {
     }
   }
 
-  Future<void> _followAuthor(BuildContext context, WidgetRef ref) async {
-    try {
-      await ref.read(profileRepositoryProvider).follow(post.authorId);
-      ref.invalidate(isFollowingProvider(post.authorId));
-      ref.invalidate(feedProvider);
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('ติดตามไม่สำเร็จ: ${friendlyError(e)}')),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final friendStatus = isOwner
         ? null
         : ref.watch(friendStatusProvider(post.authorId));
-    final isFollowing = isOwner
-        ? null
-        : ref.watch(isFollowingProvider(post.authorId));
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -480,38 +463,7 @@ class PostCard extends ConsumerWidget {
                                                 ),
                                               ),
                                             )
-                                          : isFollowing?.when(
-                                                  data: (following) => TextButton(
-                                                    onPressed: following
-                                                        ? null
-                                                        : () => _followAuthor(
-                                                            context,
-                                                            ref,
-                                                          ),
-                                                    style: TextButton.styleFrom(
-                                                      padding:
-                                                          const EdgeInsets.symmetric(
-                                                            horizontal: 6,
-                                                          ),
-                                                      minimumSize: Size.zero,
-                                                      tapTargetSize:
-                                                          MaterialTapTargetSize
-                                                              .shrinkWrap,
-                                                    ),
-                                                    child: const Text('ติดตาม'),
-                                                  ),
-                                                  loading: () =>
-                                                      const SizedBox.shrink(),
-                                                  error: (_, _) => TextButton(
-                                                    onPressed: () =>
-                                                        _followAuthor(
-                                                          context,
-                                                          ref,
-                                                        ),
-                                                    child: const Text('ติดตาม'),
-                                                  ),
-                                                ) ??
-                                                const SizedBox.shrink(),
+                                          : const SizedBox.shrink(),
                                       loading: () => const SizedBox.shrink(),
                                       error: (_, _) => const SizedBox.shrink(),
                                     ),
