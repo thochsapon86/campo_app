@@ -434,38 +434,49 @@ class PostCard extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                post.authorDisplayName ?? 'ผู้ใช้',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      post.authorDisplayName ?? 'ผู้ใช้',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                  if (!isOwner && following != null)
+                                    following.when(
+                                      data: (isFollowing) => Padding(
+                                        padding: const EdgeInsets.only(left: 8),
+                                        child: Text(
+                                          isFollowing
+                                              ? 'เพื่อน'
+                                              : 'ยังไม่ได้ติดตาม',
+                                          style: TextStyle(
+                                            color: isFollowing
+                                                ? Theme.of(context)
+                                                      .colorScheme
+                                                      .primary
+                                                : Theme.of(context)
+                                                      .textTheme
+                                                      .bodySmall
+                                                      ?.color,
+                                            fontSize: 11,
+                                            fontWeight: isFollowing
+                                                ? FontWeight.w600
+                                                : null,
+                                          ),
+                                        ),
+                                      ),
+                                      loading: () => const SizedBox.shrink(),
+                                      error: (_, _) => const SizedBox.shrink(),
+                                    ),
+                                ],
                               ),
                               Text(
                                 _timeAgo(post.createdAt),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
-                              if (!isOwner && following != null)
-                                following.when(
-                                  data: (isFollowing) => Text(
-                                    isFollowing ? 'เพื่อน' : 'ยังไม่ได้ติดตาม',
-                                    style: TextStyle(
-                                      color: isFollowing
-                                          ? Theme.of(context)
-                                                .colorScheme
-                                                .primary
-                                          : Theme.of(context)
-                                                .textTheme
-                                                .bodySmall
-                                                ?.color,
-                                      fontSize: 11,
-                                      fontWeight: isFollowing
-                                          ? FontWeight.w600
-                                          : null,
-                                    ),
-                                  ),
-                                  loading: () => const SizedBox.shrink(),
-                                  error: (_, _) => const SizedBox.shrink(),
-                                ),
                             ],
                           ),
                         ),
