@@ -61,6 +61,26 @@ class ProfileScreen extends ConsumerWidget {
     final repo = ref.read(profileRepositoryProvider);
     try {
       if (status == 'friends') {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('ยกเลิกการเป็นเพื่อน?'),
+            content: const Text(
+              'ต้องการยกเลิกการเป็นเพื่อนกับผู้ใช้นี้หรือไม่',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('ไม่ใช่'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('ยืนยันยกเลิก'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true) return;
         await repo.removeFriend(targetId);
       } else if (status == 'pending_received') {
         await repo.acceptFriendRequest(targetId);
