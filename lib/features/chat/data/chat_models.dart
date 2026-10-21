@@ -1,5 +1,7 @@
 // วางไฟล์นี้ที่: lib/features/chat/data/chat_models.dart
 
+import '../../../core/utils/media_message_content.dart';
+
 /// ห้องแชท 1 แถวในหน้ารายการแชท (ได้จาก RPC get_my_conversations)
 class ChatConversation {
   final String id;
@@ -27,6 +29,23 @@ class ChatConversation {
       ? nickname!
       : otherDisplayName;
 
+  String get lastMessagePreview {
+    if (lastMessage == null) return 'ยังไม่มีข้อความ';
+    final parsed = MessageContent.parse(lastMessage!);
+    if (parsed.attachments.isNotEmpty) {
+      final hasVideo = parsed.attachments.any((item) => item.kind == 'video');
+      final hasGif = parsed.attachments.any((item) => item.kind == 'gif');
+      final hasImage = parsed.attachments.any((item) => item.kind == 'image');
+      if (hasVideo && hasImage) return 'ส่งรูปและวิดีโอ';
+      if (hasVideo) return 'ส่งวิดีโอ';
+      if (hasImage && hasGif) return 'ส่งรูปและ GIF';
+      if (hasImage) return 'ส่งรูป';
+      return 'ส่ง GIF';
+    }
+    return parsed.text;
+  }
+
+
   /// แปลง JSON ที่ฟังก์ชัน SQL คืนมา (ชื่อ key ตรงกับคอลัมน์ที่ returns table)
   factory ChatConversation.fromJson(Map<String, dynamic> json) {
     return ChatConversation(
@@ -51,6 +70,8 @@ class ChatMessage {
   final String senderId;
   final String content;
   final DateTime createdAt;
+
+  MessageContent get parsedContent => MessageContent.parse(content);
 
   const ChatMessage({
     required this.id,

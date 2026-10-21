@@ -5,11 +5,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/error_message.dart';
 import '../../../shared_widgets/user_avatar.dart';
-import '../../auth/application/auth_controller.dart';
 import '../../chat/application/chat_providers.dart';
 import '../../chat/presentation/chat_screen.dart';
 import '../../feed/presentation/feed_screen.dart' show PostCard;
 import '../../post/application/post_providers.dart';
+import '../../settings/presentation/settings_screen.dart';
 import '../application/profile_providers.dart';
 import '../data/profile_model.dart';
 import 'edit_profile_screen.dart';
@@ -110,13 +110,17 @@ class ProfileScreen extends ConsumerWidget {
                       builder: (_) => EditProfileScreen(profile: profile),
                     ),
                   );
-                } else if (value == 'logout') {
-                  ref.read(authRepositoryProvider).signOut();
+                } else if (value == 'settings') {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const SettingsScreen(),
+                    ),
+                  );
                 }
               },
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'edit', child: Text('แก้ไขโปรไฟล์')),
-                PopupMenuItem(value: 'logout', child: Text('ออกจากระบบ')),
+                PopupMenuItem(value: 'settings', child: Text('ตั้งค่า')),
               ],
             ),
         ],

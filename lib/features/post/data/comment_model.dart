@@ -1,5 +1,7 @@
 // วางไฟล์นี้ที่: lib/features/post/data/comment_model.dart
 
+import '../../../core/utils/media_message_content.dart';
+
 /// โมเดลแทนคอมเมนต์ 1 ข้อความ เหมือนกับที่ post_model.dart ทำไว้กับโพสต์
 class Comment {
   final String id;
@@ -10,6 +12,9 @@ class Comment {
   authorAvatarUrl; // รูปโปรไฟล์ผู้คอมเมนต์ (null = ใช้ตัวอักษรแทน)
   final String content;
   final DateTime createdAt;
+
+  /// แยกข้อความและไฟล์แนบ โดยยังรองรับคอมเมนต์ข้อความ/GIF รูปแบบเดิม
+  MessageContent get parsedContent => MessageContent.parse(content);
 
   const Comment({
     required this.id,

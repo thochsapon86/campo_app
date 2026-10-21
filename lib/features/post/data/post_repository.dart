@@ -211,6 +211,7 @@ class PostRepository {
     required String content,
     List<String> imageUrls = const [],
     String? groupId,
+    String type = 'image',
   }) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
@@ -218,7 +219,7 @@ class PostRepository {
     }
     await _client.from('posts').insert({
       'author_id': userId,
-      'type': imageUrls.isEmpty ? 'text' : 'image',
+      'type': imageUrls.isEmpty ? 'text' : type,
       // โพสต์รูปล้วนอาจไม่มีข้อความ เก็บเป็น null แทนสตริงว่าง
       'content': content.isEmpty ? null : content,
       'media_urls': imageUrls,

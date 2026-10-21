@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/error_message.dart';
 import '../../../shared_widgets/post_images.dart';
+import '../../../shared_widgets/post_video.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../../chat/application/chat_providers.dart';
 import '../../chat/presentation/chat_list_screen.dart';
@@ -447,7 +448,10 @@ class PostCard extends ConsumerWidget {
             // รูปในโพสต์ (ถ้ามี) — 1 รูปภาพใหญ่ / หลายรูปเป็นกริด แตะเพื่อดูเต็มจอ
             if (post.mediaUrls.isNotEmpty) ...[
               const SizedBox(height: 8),
-              PostImages(urls: post.mediaUrls),
+              if (post.type == 'video')
+                PostVideo(url: post.mediaUrls.first)
+              else
+                PostImages(urls: post.mediaUrls),
             ],
             const SizedBox(height: 12),
             Row(

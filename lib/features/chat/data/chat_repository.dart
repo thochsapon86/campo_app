@@ -29,6 +29,21 @@ class ChatRepository {
     return row?['partner_nickname'] as String?;
   }
 
+  /// เวลาอ่านล่าสุดของอีกฝ่าย ใช้ตัดสินว่าข้อความที่เราส่งไปถูกอ่านแล้วหรือยัง
+  Future<DateTime?> fetchOtherParticipantLastReadAt(
+    String conversationId,
+  ) async {
+    final timestamp = await _client.rpc(
+      'get_peer_last_read_at',
+      params: {'p_conversation_id': conversationId},
+    );
+    if (timestamp == null) return null;
+    if (timestamp is! String) {
+      throw const FormatException('เวลาที่อ่านแชทมีรูปแบบไม่ถูกต้อง');
+    }
+    return DateTime.parse(timestamp).toLocal();
+  }
+
   /// ตั้ง/ล้างชื่อเล่น (ส่ง null หรือข้อความว่าง = ล้าง) แก้ได้เฉพาะแถวของเราเอง
   /// (RLS participants_update_own) และชื่อเล่นเห็นเฉพาะเรา อีกฝ่ายไม่เห็น
   Future<void> setNickname(String conversationId, String? nickname) async {

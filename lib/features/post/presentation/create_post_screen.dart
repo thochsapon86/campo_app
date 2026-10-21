@@ -36,6 +36,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   final _contentController = TextEditingController();
   final _picker = ImagePicker();
   final List<_PickedImage> _images = [];
+  XFile? _video;
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -46,15 +47,13 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   }
 
   /// เปิดแกลเลอรีให้เลือกรูป (เลือกได้หลายรูปรวมกันไม่เกิน _maxImages)
-  /// maxWidth/imageQuality ย่อรูปก่อนอัปโหลด ประหยัดเน็ตและพื้นที่ Storage
+  /// ไม่กำหนด maxWidth หรือ imageQuality เพราะ image_picker อาจแปลง GIF เป็น
+  /// ภาพนิ่งเมื่อมีการย่อ/บีบอัด เราจึงเก็บ bytes ต้นฉบับเพื่อรักษาแอนิเมชัน
   Future<void> _pickImages() async {
     final remaining = _maxImages - _images.length;
     if (remaining <= 0) return;
 
-    final files = await _picker.pickMultiImage(
-      maxWidth: 1600,
-      imageQuality: 85,
-    );
+    final files = await _picker.pickMultiImage();
     if (files.isEmpty) return;
 
     final added = <_PickedImage>[];
@@ -63,7 +62,19 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
     }
     if (!mounted) return;
     setState(() {
+      _video = null;
       _images.addAll(added);
+      _errorMessage = null;
+    });
+  }
+
+  Future<void> _pickVideo() async {
+    final file = await _picker.pickVideo(source: ImageSource.gallery);
+    if (file == null || !mounted) return;
+
+    setState(() {
+      _images.clear();
+      _video = file;
       _errorMessage = null;
     });
   }
@@ -71,7 +82,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   Future<void> _submit() async {
     final content = _contentController.text.trim();
     // ต้องมีอย่างน้อยข้อความหรือรูปอย่างใดอย่างหนึ่ง
-    if (content.isEmpty && _images.isEmpty) {
+    if (content.isEmpty && _images.isEmpty && _video == null) {
       setState(() => _errorMessage = 'กรุณาพิมพ์ข้อความหรือเลือกรูปก่อนโพสต์');
       return;
     }
@@ -85,8 +96,14 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
       // 1) อัปโหลดรูปทีละรูปขึ้น Storage ได้ public URL กลับมา
       final storage = ref.read(storageRepositoryProvider);
       final urls = <String>[];
-      for (final img in _images) {
-        urls.add(await storage.uploadPostImage(img.file));
+      var type = 'image';
+      if (_video != null) {
+        urls.add(await storage.uploadPostVideo(_video!));
+        type = 'video';
+      } else {
+        for (final img in _images) {
+          urls.add(await storage.uploadPostImage(img.file));
+        }
       }
 
       // 2) สร้างโพสต์ โดยเก็บ URL รูปไว้ในคอลัมน์ media_urls
@@ -96,6 +113,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
             content: content,
             imageUrls: urls,
             groupId: widget.groupId,
+            type: type,
           );
 
       if (mounted) {
@@ -137,22 +155,28 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
           ),
         ],
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('โพสต์ใน: ${widget.groupName ?? 'ฟีดรวม'}'),
             const SizedBox(height: 12),
-            Expanded(
+            Container(
+              height: 140,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(16),
+              ),
               child: TextField(
                 controller: _contentController,
-                maxLines: null,
-                expands: true,
+                minLines: 4,
+                maxLines: 6,
                 textAlignVertical: TextAlignVertical.top,
                 decoration: const InputDecoration(
                   hintText: 'อยากแชร์อะไรวันนี้?',
                   border: InputBorder.none,
+                  contentPadding: EdgeInsets.all(16),
                 ),
               ),
             ),
@@ -199,15 +223,56 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
               ),
               const SizedBox(height: 8),
             ],
+            if (_video != null) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.video_file_outlined),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _video!.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'ลบวิดีโอ',
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => setState(() => _video = null),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             // แถบเครื่องมือด้านล่าง: ปุ่มเลือกรูป + จำนวนรูปที่เลือกแล้ว
             Row(
               children: [
                 TextButton.icon(
-                  onPressed: (_isSubmitting || _images.length >= _maxImages)
+                  onPressed:
+                      (_isSubmitting ||
+                          _video != null ||
+                          _images.length >= _maxImages)
                       ? null
                       : _pickImages,
                   icon: const Icon(Icons.image_outlined),
                   label: Text('รูปภาพ (${_images.length}/$_maxImages)'),
+                ),
+                TextButton.icon(
+                  onPressed: _isSubmitting || _images.isNotEmpty
+                      ? null
+                      : _pickVideo,
+                  icon: const Icon(Icons.video_library_outlined),
+                  label: const Text('วิดีโอสั้น'),
                 ),
               ],
             ),
