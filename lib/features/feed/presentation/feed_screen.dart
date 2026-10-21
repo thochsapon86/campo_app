@@ -11,10 +11,10 @@ import '../../../shared_widgets/user_avatar.dart';
 import '../../chat/application/chat_providers.dart';
 import '../../chat/presentation/chat_list_screen.dart';
 import '../../post/application/post_providers.dart';
+import '../../profile/application/profile_providers.dart';
 import '../../post/data/post_model.dart';
 import '../../post/presentation/comments_sheet.dart';
 import '../../post/presentation/reactions_sheet.dart';
-import '../../profile/application/profile_providers.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../report/presentation/report_dialog.dart';
 import '../../search/presentation/hashtag_search_screen.dart';
@@ -89,6 +89,7 @@ class FeedScreen extends ConsumerWidget {
         // ว่าโหลดเสร็จแล้วเมื่อไหร่ (ไม่งั้นวงกลมหมุนจะไม่ยอมหายไป)
         onRefresh: () async {
           ref.invalidate(feedProvider);
+          ref.invalidate(friendStatusProvider);
           await ref.read(feedProvider.future);
         },
         child: feedAsync.when(
@@ -398,9 +399,9 @@ class PostCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final following = isOwner
+    final friendStatus = isOwner
         ? null
-        : ref.watch(isFollowingProvider(post.authorId));
+        : ref.watch(friendStatusProvider(post.authorId));
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -434,38 +435,45 @@ class PostCard extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                post.authorDisplayName ?? 'ผู้ใช้',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      post.authorDisplayName ?? 'ผู้ใช้',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  if (!isOwner && friendStatus != null)
+                                    friendStatus.when(
+                                      data: (status) => status == 'friends'
+                                          ? Padding(
+                                              padding: const EdgeInsets.only(
+                                                left: 8,
+                                              ),
+                                              child: Text(
+                                                'เป็นเพื่อน',
+                                                style: TextStyle(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .primary,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            )
+                                          : const SizedBox.shrink(),
+                                      loading: () => const SizedBox.shrink(),
+                                      error: (_, _) => const SizedBox.shrink(),
+                                    ),
+                                ],
                               ),
                               Text(
                                 _timeAgo(post.createdAt),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
-                              if (!isOwner && following != null)
-                                following.when(
-                                  data: (isFollowing) => Text(
-                                    isFollowing ? 'เพื่อน' : 'ยังไม่ได้ติดตาม',
-                                    style: TextStyle(
-                                      color: isFollowing
-                                          ? Theme.of(context)
-                                                .colorScheme
-                                                .primary
-                                          : Theme.of(context)
-                                                .textTheme
-                                                .bodySmall
-                                                ?.color,
-                                      fontSize: 11,
-                                      fontWeight: isFollowing
-                                          ? FontWeight.w600
-                                          : null,
-                                    ),
-                                  ),
-                                  loading: () => const SizedBox.shrink(),
-                                  error: (_, _) => const SizedBox.shrink(),
-                                ),
                             ],
                           ),
                         ),

@@ -38,6 +38,32 @@ class CommentsSheet extends ConsumerStatefulWidget {
 }
 
 class _CommentsSheetState extends ConsumerState<CommentsSheet> {
+  static const _commonEmojis = [
+    '😀',
+    '😂',
+    '😍',
+    '🥰',
+    '😎',
+    '😭',
+    '😡',
+    '👍',
+    '👎',
+    '👏',
+    '🙏',
+    '🔥',
+    '❤️',
+    '🎉',
+    '✨',
+    '💯',
+    '🤣',
+    '😊',
+    '🤔',
+    '😮',
+    '😢',
+    '😴',
+    '🤗',
+    '🙌',
+  ];
   final _controller = TextEditingController();
   final _inputFocusNode = FocusNode();
   final List<PickedMedia> _pendingMedia = [];
@@ -152,9 +178,45 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
     }
   }
 
-  /// โฟกัสช่องพิมพ์เพื่อเปิดคีย์บอร์ดของเครื่อง แล้วเลือกหน้าอิโมจิ
-  /// จากคีย์บอร์ดที่ติดตั้งอยู่
-  void _openKeyboard() => _inputFocusNode.requestFocus();
+  /// เปิดตัวเลือก emoji ในแอป เพื่อให้ใช้งานได้สม่ำเสมอบน Android จริง
+  Future<void> _openEmojiPicker() async {
+    final emoji = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: GridView.builder(
+          padding: const EdgeInsets.all(16),
+          shrinkWrap: true,
+          itemCount: _commonEmojis.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 6,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+          ),
+          itemBuilder: (context, index) => InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => Navigator.of(context).pop(_commonEmojis[index]),
+            child: Center(
+              child: Text(
+                _commonEmojis[index],
+                style: const TextStyle(fontSize: 28),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted || emoji == null) return;
+    final selection = _controller.selection;
+    final start = selection.start < 0
+        ? _controller.text.length
+        : selection.start;
+    final end = selection.end < 0 ? start : selection.end;
+    _controller.value = _controller.value.copyWith(
+      text: _controller.text.replaceRange(start, end, emoji),
+      selection: TextSelection.collapsed(offset: start + emoji.length),
+    );
+    _inputFocusNode.requestFocus();
+  }
 
   /// เปิด dialog แก้ไขคอมเมนต์ มี TextField เติมข้อความเดิมไว้ให้แล้ว
   /// (รูปแบบเดียวกับ _editPost ใน feed_screen.dart)
@@ -273,7 +335,9 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
         return Padding(
           // ดัน padding ด้านล่างขึ้นตามความสูงคีย์บอร์ดที่เด้งขึ้นมา
           // ไม่งั้นช่องพิมพ์คอมเมนต์จะโดนคีย์บอร์ดบังตอนพิมพ์
-          padding: EdgeInsets.zero,
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+          ),
           child: Column(
             children: [
               const SizedBox(height: 12),
@@ -456,7 +520,7 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                       children: [
                         IconButton(
                           tooltip: 'ใช้อิโมจิ',
-                          onPressed: _isSending ? null : _openKeyboard,
+                          onPressed: _isSending ? null : _openEmojiPicker,
                           icon: const Icon(Icons.emoji_emotions_outlined),
                         ),
                         IconButton(
@@ -472,14 +536,26 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                           icon: const Icon(Icons.attach_file),
                         ),
                         Expanded(
-                          child: SizedBox(
-                            height: 44,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 112),
                             child: TextField(
                               controller: _controller,
                               focusNode: _inputFocusNode,
+                              minLines: 1,
+                              maxLines: 4,
                               decoration: const InputDecoration(
                                 hintText: 'แสดงความคิดเห็น...',
-                                border: InputBorder.none,
+                                filled: true,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(20),
+                                  ),
+                                  borderSide: BorderSide.none,
+                                ),
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
                               ),
                               // กด enter ที่คีย์บอร์ดก็ส่ง comment ได้เลย ไม่ต้อง
                               // กดปุ่มส่งเสมอไป สะดวกกว่าตอนพิมพ์ด้วยคีย์บอร์ดจริง
