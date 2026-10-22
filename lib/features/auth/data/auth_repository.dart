@@ -34,6 +34,12 @@ class AuthRepository {
     final response = await _client.auth.signUp(
       email: email,
       password: password,
+      data: {
+        'display_name': displayName,
+        'username': studentCode,
+        'faculty': faculty,
+        'department': department,
+      },
     );
 
     final user = response.user;
@@ -49,21 +55,78 @@ class AuthRepository {
     // ปัจจุบัน (ตาม mockup) ใช้ช่อง "รหัสนักศึกษา/อาจารย์" ร่วมกัน ยังไม่มี
     // ตัวเลือกแยกว่าเป็นนักศึกษาหรืออาจารย์ — ถ้าต้องแยกจริงในอนาคต
     // ค่อยเพิ่ม dropdown เลือก role ในฟอร์มสมัครทีหลังได้
-    await _client.from('profiles').insert({
-      'id': user.id,
-      'email': email,
-      'username': studentCode,
-      'display_name': displayName,
-      'faculty': faculty,
-      'department': department,
-      'role': 'student',
-    });
+    try {
+      await _insertProfile(
+        userId: user.id,
+        email: email,
+        displayName: displayName,
+        username: studentCode,
+        faculty: faculty,
+        department: department,
+      );
+    } catch (_) {
+      // เมื่อเปิด Confirm email เอาไว้ signUp จะยังไม่มี session จึงอาจติด
+      // RLS ตอนสร้าง profiles การสร้างซ้ำจะทำหลังผู้ใช้ยืนยันอีเมลและ login
+      // ผ่าน ensureProfile() แทน
+      if (response.session != null) rethrow;
+    }
   }
 
   /// เข้าสู่ระบบด้วย email/password
   /// throw AuthException ถ้า email หรือรหัสผ่านไม่ถูกต้อง
   Future<void> signIn({required String email, required String password}) async {
     await _client.auth.signInWithPassword(email: email, password: password);
+    await ensureProfile();
+  }
+
+  Future<void> ensureProfile() async {
+    final user = currentUser;
+    if (user == null) return;
+
+    final existing = await _client
+        .from('profiles')
+        .select('id')
+        .eq('id', user.id)
+        .maybeSingle();
+    if (existing != null) return;
+
+    final metadata = user.userMetadata ?? <String, dynamic>{};
+    final email = user.email ?? '';
+    final fallbackUsername = 'user_${user.id.substring(0, 8)}';
+    await _insertProfile(
+      userId: user.id,
+      email: email,
+      username: (metadata['username'] as String?)?.trim().isNotEmpty == true
+          ? (metadata['username'] as String).trim()
+          : fallbackUsername,
+      displayName:
+          (metadata['display_name'] as String?)?.trim().isNotEmpty == true
+          ? (metadata['display_name'] as String).trim()
+          : (email.split('@').first.isEmpty
+                ? 'ผู้ใช้'
+                : email.split('@').first),
+      faculty: (metadata['faculty'] as String?) ?? 'ไม่ระบุ',
+      department: (metadata['department'] as String?) ?? 'ไม่ระบุ',
+    );
+  }
+
+  Future<void> _insertProfile({
+    required String userId,
+    required String email,
+    required String username,
+    required String displayName,
+    required String faculty,
+    required String department,
+  }) async {
+    await _client.from('profiles').insert({
+      'id': userId,
+      'email': email,
+      'username': username,
+      'display_name': displayName,
+      'faculty': faculty,
+      'department': department,
+      'role': 'student',
+    });
   }
 
   Future<void> sendPasswordResetEmail({required String email}) async {
