@@ -387,40 +387,53 @@ class ProfileScreen extends ConsumerWidget {
                   ? ElevatedButton(
                       onPressed: () =>
                           _toggleFollow(context, ref, profile.id, following),
-                      style: _blueActionButtonStyle(context),
+                      style: _selectedActionButtonStyle(context),
                       child: const Text('กำลังติดตาม'),
                     )
-                  : ElevatedButton(
+                  : OutlinedButton(
                       onPressed: () =>
                           _toggleFollow(context, ref, profile.id, following),
-                      style: _blueActionButtonStyle(context),
+                      style: _unselectedActionButtonStyle(context),
                       child: const Text('ติดตาม'),
                     ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () =>
-                    _handleFriend(context, ref, profile.id, friendStatus),
-                style: _blueActionButtonStyle(context),
-                icon: Icon(
-                  friendStatus == 'friends'
-                      ? Icons.people
-                      : friendStatus == 'pending_received'
-                      ? Icons.how_to_reg
-                      : Icons.person_add_alt_1,
-                  size: 18,
-                ),
-                label: Text(
-                  friendStatus == 'friends'
-                      ? 'เพื่อนแล้ว'
-                      : friendStatus == 'pending_sent'
-                      ? 'ยกเลิกคำขอ'
-                      : friendStatus == 'pending_received'
-                      ? 'รับเป็นเพื่อน'
-                      : 'แอดเพื่อน',
-                ),
-              ),
+              child: friendStatus == 'friends'
+                  ? ElevatedButton.icon(
+                      onPressed: () =>
+                          _handleFriend(context, ref, profile.id, friendStatus),
+                      style: _selectedActionButtonStyle(context),
+                      icon: Icon(
+                        friendStatus == 'friends'
+                            ? Icons.people
+                            : Icons.person_add_alt_1,
+                        size: 18,
+                      ),
+                      label: const Text('เพื่อนแล้ว'),
+                    )
+                  : OutlinedButton.icon(
+                      onPressed: () =>
+                          _handleFriend(context, ref, profile.id, friendStatus),
+                      style: _unselectedActionButtonStyle(context),
+                      icon: Icon(
+                        friendStatus == 'friends'
+                            ? Icons.people
+                            : friendStatus == 'pending_received'
+                            ? Icons.how_to_reg
+                            : Icons.person_add_alt_1,
+                        size: 18,
+                      ),
+                      label: Text(
+                        friendStatus == 'friends'
+                            ? 'เพื่อนแล้ว'
+                            : friendStatus == 'pending_sent'
+                            ? 'ยกเลิกคำขอ'
+                            : friendStatus == 'pending_received'
+                            ? 'รับเป็นเพื่อน'
+                            : 'แอดเพื่อน',
+                      ),
+                    ),
             ),
           ],
         ),
@@ -437,11 +450,20 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  ButtonStyle _blueActionButtonStyle(BuildContext context) {
+  ButtonStyle _selectedActionButtonStyle(BuildContext context) {
     return ElevatedButton.styleFrom(
       backgroundColor: Theme.of(context).colorScheme.primary,
       foregroundColor: Colors.white,
       side: BorderSide.none,
+    );
+  }
+
+  ButtonStyle _unselectedActionButtonStyle(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return OutlinedButton.styleFrom(
+      backgroundColor: Colors.white,
+      foregroundColor: primary,
+      side: BorderSide(color: primary),
     );
   }
 }

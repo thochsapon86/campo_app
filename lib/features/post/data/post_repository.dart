@@ -53,19 +53,27 @@ class PostRepository {
       return posts.where((post) => post.visibility == 'public').toList();
     }
 
-    final followingRows = await _client
-        .from('follows')
-        .select('following_id')
-        .eq('follower_id', userId);
-    final followingIds = {
+    final sentFriendRows = await _client
+        .from('friend_requests')
+        .select('recipient_id')
+        .eq('requester_id', userId)
+        .eq('status', 'accepted');
+    final receivedFriendRows = await _client
+        .from('friend_requests')
+        .select('requester_id')
+        .eq('recipient_id', userId)
+        .eq('status', 'accepted');
+    final friendIds = <String>{
       userId,
-      for (final row in followingRows as List) row['following_id'] as String,
+      for (final row in sentFriendRows as List) row['recipient_id'] as String,
+      for (final row in receivedFriendRows as List)
+        row['requester_id'] as String,
     };
 
     return posts.where((post) {
       if (post.visibility == 'private') return post.authorId == userId;
       if (post.visibility == 'friends') {
-        return followingIds.contains(post.authorId);
+        return friendIds.contains(post.authorId);
       }
       return true;
     }).toList();
