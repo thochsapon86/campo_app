@@ -437,15 +437,16 @@ class PostCard extends ConsumerWidget {
                             children: [
                               Row(
                                 children: [
-                                  Flexible(
+                                  Expanded(
                                     child: Text(
                                       post.authorDisplayName ?? 'ผู้ใช้',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
                                   ),
-                                  const Spacer(),
                                   if (!isOwner && friendStatus != null)
                                     friendStatus.when(
                                       data: (status) => status == 'friends'
