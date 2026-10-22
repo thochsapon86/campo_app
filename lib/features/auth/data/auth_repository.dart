@@ -16,6 +16,15 @@ class AuthRepository {
   /// Login <-> หน้า Feed ให้อัตโนมัติโดยไม่ต้องเช็คเองทุกจุด
   Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
 
+  Future<bool> isUsernameAvailable(String username) async {
+    final row = await _client
+        .from('profiles')
+        .select('id')
+        .eq('username', username.trim())
+        .maybeSingle();
+    return row == null;
+  }
+
   /// สมัครสมาชิกใหม่ แล้วสร้างแถวในตาราง profiles ต่อทันทีในฟังก์ชันเดียว
   /// เพื่อให้ user ที่สมัครเสร็จมีโปรไฟล์พร้อมใช้งานเลย ไม่ต้องมีขั้นตอน
   /// "ตั้งค่าโปรไฟล์" แยกต่างหากอีกรอบ
@@ -93,21 +102,34 @@ class AuthRepository {
     final metadata = user.userMetadata ?? <String, dynamic>{};
     final email = user.email ?? '';
     final fallbackUsername = 'user_${user.id.substring(0, 8)}';
-    await _insertProfile(
-      userId: user.id,
-      email: email,
-      username: (metadata['username'] as String?)?.trim().isNotEmpty == true
-          ? (metadata['username'] as String).trim()
-          : fallbackUsername,
-      displayName:
-          (metadata['display_name'] as String?)?.trim().isNotEmpty == true
-          ? (metadata['display_name'] as String).trim()
-          : (email.split('@').first.isEmpty
-                ? 'ผู้ใช้'
-                : email.split('@').first),
-      faculty: (metadata['faculty'] as String?) ?? 'ไม่ระบุ',
-      department: (metadata['department'] as String?) ?? 'ไม่ระบุ',
-    );
+    final preferredUsername =
+        (metadata['username'] as String?)?.trim().isNotEmpty == true
+        ? (metadata['username'] as String).trim()
+        : fallbackUsername;
+    final displayName =
+        (metadata['display_name'] as String?)?.trim().isNotEmpty == true
+        ? (metadata['display_name'] as String).trim()
+        : (email.split('@').first.isEmpty ? 'ผู้ใช้' : email.split('@').first);
+    try {
+      await _insertProfile(
+        userId: user.id,
+        email: email,
+        username: preferredUsername,
+        displayName: displayName,
+        faculty: (metadata['faculty'] as String?) ?? 'ไม่ระบุ',
+        department: (metadata['department'] as String?) ?? 'ไม่ระบุ',
+      );
+    } on PostgrestException catch (e) {
+      if (e.code != '23505' || preferredUsername == fallbackUsername) rethrow;
+      await _insertProfile(
+        userId: user.id,
+        email: email,
+        username: fallbackUsername,
+        displayName: displayName,
+        faculty: (metadata['faculty'] as String?) ?? 'ไม่ระบุ',
+        department: (metadata['department'] as String?) ?? 'ไม่ระบุ',
+      );
+    }
   }
 
   Future<void> _insertProfile({

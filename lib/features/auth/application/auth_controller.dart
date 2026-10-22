@@ -169,6 +169,14 @@ class AuthController extends StateNotifier<AuthFormState> {
 
     state = state.copyWith(isLoading: true, clearError: true);
     try {
+      if (!await _repository.isUsernameAvailable(studentCode)) {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage:
+              'รหัสนักศึกษาหรือ username นี้ถูกใช้แล้ว กรุณาใช้ค่าอื่น',
+        );
+        return false;
+      }
       await _repository.signUp(
         email: email,
         password: password,
@@ -181,6 +189,14 @@ class AuthController extends StateNotifier<AuthFormState> {
       return true;
     } on AuthException catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return false;
+    } on PostgrestException catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.code == '23505'
+            ? 'รหัสนักศึกษาหรือ username นี้ถูกใช้แล้ว กรุณาใช้ค่าอื่น'
+            : 'สร้างโปรไฟล์ไม่สำเร็จ กรุณาตรวจสอบการตั้งค่าฐานข้อมูล',
+      );
       return false;
     } catch (e) {
       state = state.copyWith(
