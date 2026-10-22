@@ -437,15 +437,16 @@ class PostCard extends ConsumerWidget {
                             children: [
                               Row(
                                 children: [
-                                  Flexible(
+                                  Expanded(
                                     child: Text(
                                       post.authorDisplayName ?? 'ผู้ใช้',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
                                   ),
-                                  const Spacer(),
                                   if (!isOwner && friendStatus != null)
                                     friendStatus.when(
                                       data: (status) => status == 'friends'
@@ -453,14 +454,28 @@ class PostCard extends ConsumerWidget {
                                               padding: const EdgeInsets.only(
                                                 left: 8,
                                               ),
-                                              child: Text(
-                                                'เป็นเพื่อน',
-                                                style: TextStyle(
+                                              child: DecoratedBox(
+                                                decoration: BoxDecoration(
                                                   color: Theme.of(context)
                                                       .colorScheme
                                                       .primary,
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w600,
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
+                                                child: const Padding(
+                                                  padding: EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 3,
+                                                  ),
+                                                  child: Text(
+                                                    'เพื่อน',
+                                                    style: TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             )

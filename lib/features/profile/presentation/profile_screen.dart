@@ -384,14 +384,16 @@ class ProfileScreen extends ConsumerWidget {
           children: [
             Expanded(
               child: following
-                  ? OutlinedButton(
+                  ? ElevatedButton(
                       onPressed: () =>
                           _toggleFollow(context, ref, profile.id, following),
+                      style: _blueActionButtonStyle(context),
                       child: const Text('กำลังติดตาม'),
                     )
                   : ElevatedButton(
                       onPressed: () =>
                           _toggleFollow(context, ref, profile.id, following),
+                      style: _blueActionButtonStyle(context),
                       child: const Text('ติดตาม'),
                     ),
             ),
@@ -400,6 +402,7 @@ class ProfileScreen extends ConsumerWidget {
               child: OutlinedButton.icon(
                 onPressed: () =>
                     _handleFriend(context, ref, profile.id, friendStatus),
+                style: _blueActionButtonStyle(context),
                 icon: Icon(
                   friendStatus == 'friends'
                       ? Icons.people
@@ -431,6 +434,14 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+
+  ButtonStyle _blueActionButtonStyle(BuildContext context) {
+    return ElevatedButton.styleFrom(
+      backgroundColor: Theme.of(context).colorScheme.primary,
+      foregroundColor: Colors.white,
+      side: BorderSide.none,
     );
   }
 }
