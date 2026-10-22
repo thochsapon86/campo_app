@@ -461,7 +461,7 @@ class ProfileScreen extends ConsumerWidget {
   ButtonStyle _unselectedActionButtonStyle(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     return OutlinedButton.styleFrom(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       foregroundColor: primary,
       side: BorderSide(color: primary),
     );
