@@ -48,7 +48,12 @@ Campo คือแอป Social Network สำหรับนักศึกษ�
 
    ห้ามใช้ service_role key ในแอปมือถือ และห้าม commit ไฟล์ .env
 
-   สำหรับระบบลืมรหัสผ่าน ให้เพิ่ม `campo://reset-password` ใน Supabase Dashboard ที่ Authentication > URL Configuration > Redirect URLs
+   สำหรับระบบลืมรหัสผ่าน ให้ตั้ง Site URL เป็น URL ปกติของเว็บ/โปรเจคเดิม และเพิ่ม redirect URL ให้ตรงกับแพลตฟอร์มที่ใช้:
+
+   - Flutter Web: `https://โดเมนของคุณ/reset-password` (ถ้าทดสอบในเครื่องให้ใช้ URL เช่น `http://localhost:xxxxx/reset-password`)
+   - Android/iOS: `campo://reset-password`
+
+   เพิ่ม URL เหล่านี้ใน Authentication > URL Configuration > Redirect URLs ของ Supabase โดยระบบจะเลือก URL ของเว็บอัตโนมัติเมื่อรันบน browser และเลือก deep link เมื่อรันบนมือถือ ห้ามใช้ `campo://reset-password` เป็น Site URL เพราะ browser จะไม่มีหน้าเว็บรองรับ URL นี้
 
 4. ตั้งค่า Supabase ให้มีตารางและ policy ที่แอปใช้ เช่น profiles, posts, comments, reactions, follows, friend_requests, notifications, groups, group_members, conversations, conversation_participants, messages และ reports
 

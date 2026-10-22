@@ -26,8 +26,9 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: Text(isDark ? 'กำลังใช้ธีมมืด' : 'กำลังใช้ธีมสว่าง'),
             value: isDark,
             onChanged: (value) {
-              ref.read(themeModeProvider.notifier).state =
-                  value ? ThemeMode.dark : ThemeMode.light;
+              ref.read(themeModeProvider.notifier).state = value
+                  ? ThemeMode.dark
+                  : ThemeMode.light;
             },
           ),
           const Divider(height: 1),
@@ -37,6 +38,9 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () async {
               try {
                 await ref.read(authRepositoryProvider).signOut();
+                if (context.mounted) {
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                }
               } on AuthException catch (error) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
