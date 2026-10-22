@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../application/auth_controller.dart';
 import 'login_screen.dart';
+import 'update_password_screen.dart';
 import '../../shell/main_shell.dart';
 
 /// Widget ตัวนี้คือ "ประตู" ของแอปทั้งหมด คอยฟังสถานะ login จาก Supabase
@@ -30,6 +31,11 @@ class AuthGate extends ConsumerWidget {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
+        }
+
+        if (snapshot.hasData &&
+            snapshot.data!.event == AuthChangeEvent.passwordRecovery) {
+          return const UpdatePasswordScreen();
         }
 
         // currentUser จะ "ไม่ null" ถ้ามี session ที่ login ค้างอยู่

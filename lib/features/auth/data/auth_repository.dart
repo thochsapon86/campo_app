@@ -66,6 +66,17 @@ class AuthRepository {
     await _client.auth.signInWithPassword(email: email, password: password);
   }
 
+  Future<void> sendPasswordResetEmail({required String email}) async {
+    await _client.auth.resetPasswordForEmail(
+      email,
+      redirectTo: 'campo://reset-password',
+    );
+  }
+
+  Future<void> updatePassword({required String password}) async {
+    await _client.auth.updateUser(UserAttributes(password: password));
+  }
+
   /// ออกจากระบบ — Supabase จะล้าง session ที่เก็บไว้ในเครื่องให้อัตโนมัติ
   Future<void> signOut() async {
     await _client.auth.signOut();

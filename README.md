@@ -5,6 +5,7 @@ Campo คือแอป Social Network สำหรับนักศึกษ�
 ## ฟีเจอร์ปัจจุบัน
 
 - สมัครสมาชิก เข้าสู่ระบบ แก้ไขโปรไฟล์ และเปลี่ยนรูปโปรไฟล์
+- ลืมรหัสผ่าน ส่งลิงก์รีเซ็ตทางอีเมล และตั้งรหัสผ่านใหม่ในแอป
 - โปรไฟล์สาธารณะและการค้นหาผู้ใช้จากชื่อหรือ username
 - ติดตามและเลิกติดตามผู้ใช้
 - แอดเพื่อน รับคำขอ ปฏิเสธคำขอ ยกเลิกคำขอ และลบเพื่อน
@@ -47,6 +48,8 @@ Campo คือแอป Social Network สำหรับนักศึกษ�
 
    ห้ามใช้ service_role key ในแอปมือถือ และห้าม commit ไฟล์ .env
 
+   สำหรับระบบลืมรหัสผ่าน ให้เพิ่ม `campo://reset-password` ใน Supabase Dashboard ที่ Authentication > URL Configuration > Redirect URLs
+
 4. ตั้งค่า Supabase ให้มีตารางและ policy ที่แอปใช้ เช่น profiles, posts, comments, reactions, follows, friend_requests, notifications, groups, group_members, conversations, conversation_participants, messages และ reports
 
    ตาราง friend_requests ต้องให้ผู้ใช้เห็นคำขอที่ตนส่งหรือได้รับ และผู้รับเปลี่ยนสถานะเป็น accepted ได้ ต้องมี trigger สร้าง notification ที่มี type = 'friend_request' เมื่อมีคำขอใหม่ หาก notifications.type เป็น text/varchar ไม่ต้องสร้าง enum public.notification_type
@@ -69,6 +72,16 @@ Campo คือแอป Social Network สำหรับนักศึกษ�
 - แชต: สนทนาแบบ 1 ต่อ 1 พร้อมส่งข้อความ รูปภาพ GIF และวิดีโอ
 - กลุ่ม: สร้าง แก้ไข เข้าร่วม ออกจาก และลบกลุ่ม พร้อมฟีดภายในกลุ่ม
 - การแจ้งเตือน: ติดตาม รีแอคชัน คอมเมนต์ และคำขอเป็นเพื่อนแบบ in-app
+
+## ระบบที่ยังขาดหรือควรพัฒนาต่อ
+
+- Push Notification สำหรับแจ้งเตือนแม้ไม่ได้เปิดแอป
+- หน้าผู้ดูแลระบบสำหรับตรวจสอบและจัดการรายงานโพสต์
+- แจ้งเตือนผู้ส่งเมื่อคำขอเป็นเพื่อนถูกยอมรับ
+- Automated tests และ integration tests สำหรับ Auth, ฟีด, เพื่อน และแชต
+- Pagination และการโหลดข้อมูลแบบต่อเนื่องสำหรับฟีด คอมเมนต์ แชต และแจ้งเตือน
+- ระบบบล็อกผู้ใช้และตัวเลือกความเป็นส่วนตัวเพิ่มเติม
+- การตรวจสอบ/ลด warning และ deprecated API จาก flutter analyze
 
 ## ข้อจำกัดสื่อ
 
