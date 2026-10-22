@@ -1,4 +1,5 @@
 // วางไฟล์นี้ที่: lib/features/auth/data/auth_repository.dart
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// รวมฟังก์ชันที่คุยกับ Supabase Auth + ตาราง profiles ไว้ที่เดียว
@@ -152,10 +153,19 @@ class AuthRepository {
   }
 
   Future<void> sendPasswordResetEmail({required String email}) async {
-    await _client.auth.resetPasswordForEmail(
-      email,
-      redirectTo: 'campo://reset-password',
-    );
+    // Browser users must return to a real Flutter Web URL. Mobile builds keep
+    // using the custom scheme configured in Android/iOS.
+    final redirectTo = kIsWeb
+        ? Uri.base
+              .replace(
+                path: '/reset-password',
+                queryParameters: const <String, String>{},
+                fragment: '',
+              )
+              .toString()
+        : 'campo://reset-password';
+
+    await _client.auth.resetPasswordForEmail(email, redirectTo: redirectTo);
   }
 
   Future<void> updatePassword({required String password}) async {
