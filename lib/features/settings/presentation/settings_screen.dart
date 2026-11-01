@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/theme_mode_provider.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../auth/presentation/change_email_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -29,6 +30,26 @@ class SettingsScreen extends ConsumerWidget {
               ref.read(themeModeProvider.notifier).state = value
                   ? ThemeMode.dark
                   : ThemeMode.light;
+            },
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.email_outlined),
+            title: const Text('เปลี่ยนอีเมล'),
+            subtitle: Text(
+              ref.read(authRepositoryProvider).currentUser?.email ??
+                  'ยังไม่มีอีเมล',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            onTap: () {
+              final email = ref.read(authRepositoryProvider).currentUser?.email;
+              if (email == null || email.isEmpty) return;
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ChangeEmailScreen(currentEmail: email),
+                ),
+              );
             },
           ),
           const Divider(height: 1),

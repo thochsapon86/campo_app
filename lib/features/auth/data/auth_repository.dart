@@ -172,6 +172,10 @@ class AuthRepository {
     await _client.auth.updateUser(UserAttributes(password: password));
   }
 
+  Future<void> updateEmail({required String email}) async {
+    await _client.auth.updateUser(UserAttributes(email: email));
+  }
+
   /// ออกจากระบบ — Supabase จะล้าง session ที่เก็บไว้ในเครื่องให้อัตโนมัติ
   Future<void> signOut() async {
     await _client.auth.signOut();
