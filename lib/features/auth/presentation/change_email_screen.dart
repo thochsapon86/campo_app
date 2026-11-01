@@ -4,6 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/error_message.dart';
 import '../application/auth_controller.dart';
 
+/// Form for requesting a new login email through Supabase Auth.
+///
+/// The screen validates the input locally first, then delegates the actual
+/// update to [AuthRepository] through Riverpod. It does not update the profile
+/// table because the login email belongs to Supabase Auth, not `profiles`.
 class ChangeEmailScreen extends ConsumerStatefulWidget {
   const ChangeEmailScreen({required this.currentEmail, super.key});
 
@@ -30,6 +35,11 @@ class _ChangeEmailScreenState extends ConsumerState<ChangeEmailScreen> {
     super.dispose();
   }
 
+  /// Validates the new address and sends the change request to Supabase.
+  ///
+  /// A successful request can still require email confirmation. Therefore the
+  /// success message tells the user to check the new inbox instead of claiming
+  /// that the address has already changed immediately.
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 

@@ -6,6 +6,11 @@ import '../../../core/theme/theme_mode_provider.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/presentation/change_email_screen.dart';
 
+/// Application settings such as theme selection, login email, and logout.
+///
+/// This widget only coordinates navigation and small UI preferences. Auth
+/// mutations are delegated to [AuthRepository] so the settings page does not
+/// contain direct Supabase implementation details.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
