@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/error_message.dart';
 import '../application/auth_controller.dart';
 
-/// Form for requesting a new login email through Supabase Auth.
+/// หน้าฟอร์มสำหรับขอเปลี่ยนอีเมลที่ใช้เข้าสู่ระบบผ่าน Supabase Auth
 ///
-/// The screen validates the input locally first, then delegates the actual
-/// update to [AuthRepository] through Riverpod. It does not update the profile
-/// table because the login email belongs to Supabase Auth, not `profiles`.
+/// หน้านี้ตรวจสอบข้อมูลเบื้องต้นก่อน แล้วส่งงานเปลี่ยนอีเมลให้
+/// [AuthRepository] ผ่าน Riverpod โดยไม่แก้ตาราง profiles เพราะอีเมลล็อกอิน
+/// เป็นข้อมูลของ Supabase Auth แยกจากข้อมูลโปรไฟล์
 class ChangeEmailScreen extends ConsumerStatefulWidget {
   const ChangeEmailScreen({required this.currentEmail, super.key});
 
@@ -35,11 +35,10 @@ class _ChangeEmailScreenState extends ConsumerState<ChangeEmailScreen> {
     super.dispose();
   }
 
-  /// Validates the new address and sends the change request to Supabase.
+  /// ตรวจสอบอีเมลใหม่และส่งคำขอเปลี่ยนไปยัง Supabase
   ///
-  /// A successful request can still require email confirmation. Therefore the
-  /// success message tells the user to check the new inbox instead of claiming
-  /// that the address has already changed immediately.
+  /// แม้คำขอจะสำเร็จ แต่อาจยังต้องยืนยันอีเมลก่อนใช้งานจริง
+  /// ดังนั้นข้อความสำเร็จจะแจ้งให้ผู้ใช้ตรวจสอบกล่องจดหมายของอีเมลใหม่
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 

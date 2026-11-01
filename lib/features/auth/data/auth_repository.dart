@@ -172,12 +172,11 @@ class AuthRepository {
     await _client.auth.updateUser(UserAttributes(password: password));
   }
 
-  /// Requests an email change for the currently authenticated user.
+  /// ขอเปลี่ยนอีเมลสำหรับผู้ใช้ที่กำลังเข้าสู่ระบบอยู่
   ///
-  /// Supabase may require the user to click a confirmation link sent to the
-  /// new address before that address becomes the login email. The repository
-  /// deliberately keeps this method free of UI logic so every screen can use
-  /// the same authentication behavior.
+  /// หาก Supabase เปิดการยืนยันอีเมล ผู้ใช้ต้องกดลิงก์ที่ส่งไปยังอีเมลใหม่
+  /// ก่อนอีเมลนั้นจะถูกเปลี่ยนเป็นอีเมลสำหรับเข้าสู่ระบบอย่างสมบูรณ์
+  /// ฟังก์ชันนี้มีเฉพาะการเรียก Auth API ส่วนการแสดงผลให้หน้าจอเป็นผู้จัดการ
   Future<void> updateEmail({required String email}) async {
     await _client.auth.updateUser(UserAttributes(email: email));
   }

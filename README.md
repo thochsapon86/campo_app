@@ -1,7 +1,5 @@
 # Campo
 
-> คู่มืออธิบายโครงสร้างโค้ด หน้าที่ของแต่ละโฟลเดอร์ และ library ที่ใช้ อ่านได้ที่ [docs/code-guide.md](docs/code-guide.md)
-
 Campo คือแอป Social Network สำหรับนักศึกษา อาจารย์ และบุคลากรของ RMUTT พัฒนาด้วย Flutter และใช้ Supabase เป็นระบบหลังบ้าน
 
 ## ฟีเจอร์ปัจจุบัน
