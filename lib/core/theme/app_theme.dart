@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Campo — Color Design Tokens
+/// ชุดค่าสีหลักของ Campo ที่ใช้ร่วมกันทั้งธีมสว่างและธีมมืด
 /// แปลงมาจาก CSS custom properties ชุดเดียวกับที่ใช้ใน wireframe/mockup
 class AppColors {
   AppColors._();

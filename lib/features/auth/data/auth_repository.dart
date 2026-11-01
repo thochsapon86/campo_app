@@ -153,8 +153,8 @@ class AuthRepository {
   }
 
   Future<void> sendPasswordResetEmail({required String email}) async {
-    // Browser users must return to a real Flutter Web URL. Mobile builds keep
-    // using the custom scheme configured in Android/iOS.
+    // ถ้าใช้งานบน browser ต้องกลับไปยัง URL ของ Flutter Web จริง
+    // ส่วนแอปมือถือยังใช้ custom scheme ที่ตั้งค่าไว้ใน Android/iOS
     final redirectTo = kIsWeb
         ? Uri.base
               .replace(

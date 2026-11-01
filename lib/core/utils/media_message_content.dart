@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'gif_content.dart';
 
-/// A media URL stored inside a message or comment's existing content column.
+/// URL ของไฟล์สื่อที่เก็บอยู่ในคอลัมน์ content เดิมของข้อความหรือคอมเมนต์
 class MessageAttachment {
   const MessageAttachment({required this.url, required this.kind});
 
@@ -19,7 +19,7 @@ class MessageAttachment {
   }
 }
 
-/// Parsed text plus attachments, with legacy GIF-only messages kept readable.
+/// ข้อความที่แยกออกจากไฟล์แนบ โดยยังอ่านข้อมูล GIF รูปแบบเก่าได้
 class MessageContent {
   const MessageContent({required this.text, this.attachments = const []});
 
@@ -43,8 +43,8 @@ class MessageContent {
   factory MessageContent.parse(String raw) {
     if (raw.startsWith(_prefix)) {
       try {
-        final data = jsonDecode(raw.substring(_prefix.length))
-            as Map<String, dynamic>;
+        final data =
+            jsonDecode(raw.substring(_prefix.length)) as Map<String, dynamic>;
         final files = data['attachments'] as List<dynamic>? ?? [];
         return MessageContent(
           text: data['text'] as String? ?? '',

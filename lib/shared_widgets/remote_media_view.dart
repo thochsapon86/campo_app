@@ -3,7 +3,7 @@ import 'package:video_player/video_player.dart';
 
 import '../core/utils/media_message_content.dart';
 
-/// Displays an uploaded image/GIF or a tap-to-play video attachment.
+/// แสดงรูปภาพ/GIF ที่อัปโหลดแล้ว หรือวิดีโอที่แตะเพื่อเริ่มเล่น
 class RemoteMediaView extends StatelessWidget {
   const RemoteMediaView({super.key, required this.attachment});
 
@@ -37,9 +37,8 @@ class _RemoteVideo extends StatefulWidget {
 }
 
 class _RemoteVideoState extends State<_RemoteVideo> {
-  late final VideoPlayerController _controller = VideoPlayerController.networkUrl(
-    Uri.parse(widget.url),
-  );
+  late final VideoPlayerController _controller =
+      VideoPlayerController.networkUrl(Uri.parse(widget.url));
   bool _failed = false;
 
   @override
