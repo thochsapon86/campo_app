@@ -34,10 +34,8 @@ class GiphyRepository {
 
   Future<List<GiphyGif>> trending() => _request('trending');
 
-  Future<List<GiphyGif>> search(String query) => _request(
-    'search',
-    query: query.trim(),
-  );
+  Future<List<GiphyGif>> search(String query) =>
+      _request('search', query: query.trim());
 
   Future<List<GiphyGif>> _request(String endpoint, {String? query}) async {
     final apiKey = dotenv.env['GIPHY_API_KEY']?.trim();

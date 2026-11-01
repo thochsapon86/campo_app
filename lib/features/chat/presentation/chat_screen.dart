@@ -126,12 +126,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
-  Future<void> _send() =>
-      _sendContent(
-        _controller.text.trim(),
-        clearComposer: true,
-        attachments: List.of(_pendingMedia),
-      );
+  Future<void> _send() => _sendContent(
+    _controller.text.trim(),
+    clearComposer: true,
+    attachments: List.of(_pendingMedia),
+  );
 
   /// เลือก GIF จากหน้าต่างเดียวกับที่ใช้ในคอมเมนต์ แล้วส่งเข้าแชททันที
   Future<void> _pickGif() async {
@@ -154,7 +153,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('เลือกรูป/วิดีโอไม่สำเร็จ: ${friendlyError(e)}')),
+        SnackBar(
+          content: Text('เลือกรูป/วิดีโอไม่สำเร็จ: ${friendlyError(e)}'),
+        ),
       );
     }
   }
@@ -313,7 +314,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             if (_pendingMedia.isNotEmpty) ...[
               PendingMediaStrip(
                 media: _pendingMedia,
-                onRemove: (index) => setState(() => _pendingMedia.removeAt(index)),
+                onRemove: (index) =>
+                    setState(() => _pendingMedia.removeAt(index)),
                 enabled: !_sending,
               ),
             ],
@@ -481,11 +483,11 @@ class _MessageBubble extends StatelessWidget {
           if (message.parsedContent.text.isNotEmpty)
             Text(
               message.parsedContent.text,
-            // onPrimary = ขาวบนฟ้าเข้ม (5.17:1) / เข้มบนฟ้าอ่อนใน dark mode (7.0:1)
-            style: TextStyle(
-              color: isMine ? scheme.onPrimary : scheme.onSurface,
+              // onPrimary = ขาวบนฟ้าเข้ม (5.17:1) / เข้มบนฟ้าอ่อนใน dark mode (7.0:1)
+              style: TextStyle(
+                color: isMine ? scheme.onPrimary : scheme.onSurface,
+              ),
             ),
-          ),
           const SizedBox(height: 2),
           Text(
             time,

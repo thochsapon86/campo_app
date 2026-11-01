@@ -4,6 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/error_message.dart';
 import '../application/auth_controller.dart';
 
+/// หน้าฟอร์มสำหรับขอเปลี่ยนอีเมลที่ใช้เข้าสู่ระบบผ่าน Supabase Auth
+///
+/// หน้านี้ตรวจสอบข้อมูลเบื้องต้นก่อน แล้วส่งงานเปลี่ยนอีเมลให้
+/// [AuthRepository] ผ่าน Riverpod โดยไม่แก้ตาราง profiles เพราะอีเมลล็อกอิน
+/// เป็นข้อมูลของ Supabase Auth แยกจากข้อมูลโปรไฟล์
 class ChangeEmailScreen extends ConsumerStatefulWidget {
   const ChangeEmailScreen({required this.currentEmail, super.key});
 
@@ -30,6 +35,10 @@ class _ChangeEmailScreenState extends ConsumerState<ChangeEmailScreen> {
     super.dispose();
   }
 
+  /// ตรวจสอบอีเมลใหม่และส่งคำขอเปลี่ยนไปยัง Supabase
+  ///
+  /// แม้คำขอจะสำเร็จ แต่อาจยังต้องยืนยันอีเมลก่อนใช้งานจริง
+  /// ดังนั้นข้อความสำเร็จจะแจ้งให้ผู้ใช้ตรวจสอบกล่องจดหมายของอีเมลใหม่
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 

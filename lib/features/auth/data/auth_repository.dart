@@ -153,8 +153,8 @@ class AuthRepository {
   }
 
   Future<void> sendPasswordResetEmail({required String email}) async {
-    // Browser users must return to a real Flutter Web URL. Mobile builds keep
-    // using the custom scheme configured in Android/iOS.
+    // ถ้าใช้งานบน browser ต้องกลับไปยัง URL ของ Flutter Web จริง
+    // ส่วนแอปมือถือยังใช้ custom scheme ที่ตั้งค่าไว้ใน Android/iOS
     final redirectTo = kIsWeb
         ? Uri.base
               .replace(
@@ -172,6 +172,11 @@ class AuthRepository {
     await _client.auth.updateUser(UserAttributes(password: password));
   }
 
+  /// ขอเปลี่ยนอีเมลสำหรับผู้ใช้ที่กำลังเข้าสู่ระบบอยู่
+  ///
+  /// หาก Supabase เปิดการยืนยันอีเมล ผู้ใช้ต้องกดลิงก์ที่ส่งไปยังอีเมลใหม่
+  /// ก่อนอีเมลนั้นจะถูกเปลี่ยนเป็นอีเมลสำหรับเข้าสู่ระบบอย่างสมบูรณ์
+  /// ฟังก์ชันนี้มีเฉพาะการเรียก Auth API ส่วนการแสดงผลให้หน้าจอเป็นผู้จัดการ
   Future<void> updateEmail({required String email}) async {
     await _client.auth.updateUser(UserAttributes(email: email));
   }

@@ -6,6 +6,11 @@ import '../../../core/theme/theme_mode_provider.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/presentation/change_email_screen.dart';
 
+/// หน้าตั้งค่าของแอป เช่น การเลือกธีม อีเมลที่ใช้ล็อกอิน และการออกจากระบบ
+///
+/// หน้านี้ทำหน้าที่แสดงเมนูและนำทางไปยังหน้าที่เกี่ยวข้องเท่านั้น
+/// การแก้ไขข้อมูล Auth จะส่งต่อให้ [AuthRepository] จึงไม่ใส่รายละเอียด
+/// การเรียก Supabase ไว้ปะปนกับโค้ด UI
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
