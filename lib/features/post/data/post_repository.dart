@@ -11,6 +11,30 @@ import 'reaction_model.dart';
 class PostRepository {
   final SupabaseClient _client = Supabase.instance.client;
 
+  /// ดึงแท็กจากข้อความ เช่น #CampusLife; จัดเก็บเป็นตัวพิมพ์เล็กและไม่ซ้ำ
+  static List<String> extractTags(String content) {
+    final matches = RegExp(r'(?<![\wก-๙])#([\p{L}\p{N}_]+)', unicode: true)
+        .allMatches(content);
+    return matches.map((m) => m.group(1)!.toLowerCase()).toSet().toList();
+  }
+
+  /// ค้นหาโพสต์ด้วยแท็กแบบตรงคำ
+  Future<List<Post>> searchPostsByTag(String query) async {
+    final tag = query.trim().replaceFirst(RegExp(r'^#'), '').toLowerCase();
+    if (tag.isEmpty) return [];
+    final response = await _client
+        .from('posts')
+        .select('*, profiles!posts_author_id_fkey(display_name, avatar_url)')
+        .contains('tags', [tag])
+        .order('created_at', ascending: false)
+        .limit(50);
+    final posts = (response as List)
+        .map((row) => Post.fromJson(row as Map<String, dynamic>))
+        .toList();
+    final mine = await _fetchMyReactions(posts.map((p) => p.id).toList());
+    return posts.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
+  }
+
   /// ดึงโพสต์ของ "ฟีดหลัก" เท่านั้น (group_id เป็น null แปลว่าไม่ได้อยู่ใน
   /// กลุ่มวิชาไหน) เรียงจากใหม่ไปเก่าตาม created_at
   ///
@@ -188,6 +212,7 @@ class PostRepository {
         .from('posts')
         .update({
           'content': content,
+          'tags': extractTags(content),
           // is_edited ใช้โชว์ป้าย "แก้ไขแล้ว" บนโพสต์ได้ในอนาคต
           'is_edited': true,
           'updated_at': DateTime.now().toIso8601String(),
@@ -221,6 +246,7 @@ class PostRepository {
       'type': imageUrls.isEmpty ? 'text' : 'image',
       // โพสต์รูปล้วนอาจไม่มีข้อความ เก็บเป็น null แทนสตริงว่าง
       'content': content.isEmpty ? null : content,
+      'tags': extractTags(content),
       'media_urls': imageUrls,
       'group_id': groupId, // null = ฟีดหลัก
     });
@@ -241,6 +267,7 @@ class PostRepository {
       'author_id': userId,
       'type': 'text',
       'content': content,
+      'tags': extractTags(content),
       // ไม่ใส่ group_id เลย -> เป็น null โดย default -> ไปอยู่ฟีดหลัก
       // ตามที่ schema ออกแบบไว้ (group_id null = โพสต์นอกกลุ่ม)
     });
