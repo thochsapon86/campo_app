@@ -1,129 +1,129 @@
 # Campo
 
-Campo คือแอป Social Network สำหรับนักศึกษา อาจารย์ และบุคลากรของ RMUTT พัฒนาด้วย Flutter และใช้ Supabase เป็นระบบหลังบ้าน
+Campo คือแอปเครือข่ายสังคมสำหรับนักศึกษา อาจารย์ และบุคลากรของ RMUTT พัฒนาด้วย Flutter และใช้ Supabase เป็นระบบหลังบ้าน
 
-## ฟีเจอร์ปัจจุบัน
+## ความสามารถปัจจุบัน
 
-- สมัครสมาชิก เข้าสู่ระบบ แก้ไขโปรไฟล์ และเปลี่ยนรูปโปรไฟล์
-- ลืมรหัสผ่าน ส่งลิงก์รีเซ็ตทางอีเมล และตั้งรหัสผ่านใหม่ในแอป
-- โปรไฟล์สาธารณะและการค้นหาผู้ใช้จากชื่อหรือ username
-- ติดตามและเลิกติดตามผู้ใช้
-- แอดเพื่อน รับคำขอ ปฏิเสธคำขอ ยกเลิกคำขอ และลบเพื่อน
-- หน้าคำขอเป็นเพื่อน พร้อมปุ่มรับหรือปฏิเสธ และแจ้งเตือนคำขอใหม่
-- ฟีดเรียงโพสต์จากใหม่ไปเก่า พร้อมแสดงสถานะความสัมพันธ์กับเจ้าของโพสต์
-- สร้าง แก้ไข และลบโพสต์ข้อความ รูปภาพ และวิดีโอสั้น
-- กำหนดการมองเห็นโพสต์เป็นสาธารณะ เพื่อน หรือส่วนตัว รวมถึงแก้ไขโพสต์เก่าได้
-- กดถูกใจ ไม่ถูกใจ และรีแอคชัน emoji พร้อมตัวเลขสรุปรีแอคชัน
-- แสดงความคิดเห็นพร้อม emoji, GIF จาก GIPHY, รูปภาพ และวิดีโอสั้น
-- ค้นหาและกด hashtag เพื่อดูโพสต์ทั้งหมดที่ใช้ hashtag นั้น
-- แชตแบบ 1 ต่อ 1 ส่งข้อความ รูปภาพ GIF และวิดีโอ
-- สร้าง แก้ไข เข้าร่วม ออกจาก และลบกลุ่ม พร้อมฟีดภายในกลุ่ม
-- รายงานโพสต์ที่ไม่เหมาะสม
-- แจ้งเตือนการติดตาม รีแอคชัน คอมเมนต์ และคำขอเป็นเพื่อนแบบ in-app
-- รองรับธีมสว่างและมืด
+- สมัครสมาชิก เข้าสู่ระบบ ออกจากระบบ ลืมรหัสผ่าน และตั้งรหัสผ่านใหม่
+- เปลี่ยนอีเมลโดยยืนยันผ่านอีเมล และแก้ไขข้อมูลโปรไฟล์
+- ค้นหาผู้ใช้ด้วยชื่อหรือ username และดูโปรไฟล์
+- ติดตาม/เลิกติดตาม และส่ง รับ ปฏิเสธ หรือยกเลิกคำขอเป็นเพื่อน รวมถึงลบเพื่อน
+- ฟีดโพสต์พร้อมแสดงสถานะความสัมพันธ์ และจำกัดการมองเห็นโพสต์เป็นสาธารณะ เพื่อน หรือส่วนตัว
+- สร้าง แก้ไข และลบโพสต์ข้อความ รูปภาพ (สูงสุด 4 รูป) หรือวิดีโอ (1 ไฟล์)
+- รีแอคชันโพสต์ 7 แบบ: like, love, haha, wow, sad, angry และ dislike
+- คอมเมนต์พร้อมแนบรูป วิดีโอ หรือ GIF จาก GIPHY
+- ค้นหาผู้ใช้และแฮชแท็กจากช่องเดียว แตะแฮชแท็กในโพสต์เพื่อเปิดผลค้นหา
+- แชตส่วนตัวแบบ 1 ต่อ 1 ส่งข้อความ รูปภาพ วิดีโอ และ GIF พร้อมสถานะอ่านแล้วและตั้งชื่อเล่นให้อีกฝ่าย
+- สร้าง แก้ไข ค้นหา เข้าร่วม ออกจาก และลบกลุ่ม พร้อมโพสต์ในกลุ่ม
+- รายงานโพสต์ และดูการแจ้งเตือนในแอปสำหรับการติดตาม รีแอคชัน คอมเมนต์ และคำขอเป็นเพื่อน
+- ซิงก์ข้อความแชตด้วย Supabase Realtime และซิงก์การแจ้งเตือนด้วย Realtime พร้อมรอบตรวจสำรองทุก 20 วินาที
+- รองรับธีมสว่างและมืดตามการตั้งค่าระบบ
+
+แฮชแท็กปัจจุบันเป็นข้อความใน `posts.content` เช่น `#กิจกรรม` แอปค้นหาจากข้อความโพสต์โดยตรง ไม่ได้อ่านหรือเขียน `posts.tags` และไม่จำเป็นต้องเพิ่มคอลัมน์ `tags` ใน `posts` เพื่อใช้การค้นหาแบบนี้ ตาราง `tags`/`post_tags` ในฐานข้อมูลที่มีอยู่ไม่ถูกเรียกใช้โดย Flutter client ปัจจุบัน
 
 ## เทคโนโลยี
 
-- Flutter / Dart
+- Flutter และ Dart (`pubspec.yaml` กำหนด Dart SDK `^3.13.1`)
 - Riverpod สำหรับจัดการ state
 - Supabase Auth, PostgreSQL, Realtime และ Storage
-- video_player สำหรับเล่นวิดีโอสั้น
-- image_picker สำหรับเลือกรูปภาพและวิดีโอ
-- GIPHY API สำหรับค้นหา GIF
+- `image_picker` สำหรับเลือกรูปและวิดีโอ, `video_player` สำหรับเล่นวิดีโอ
+- GIPHY API สำหรับค้นหาและส่ง GIF
+- `cached_network_image`, Google Fonts และ `crop_your_image` สำหรับส่วนติดต่อผู้ใช้และรูปภาพ
 
-## การติดตั้ง
+## เริ่มต้นใช้งาน
 
-1. ติดตั้ง Flutter SDK และ Dart 3.13.1 ขึ้นไป แล้วตรวจสอบด้วย flutter doctor
-2. Clone โปรเจคและติดตั้งแพ็กเกจ:
+1. ติดตั้ง Flutter SDK และตรวจสภาพแวดล้อมด้วย:
+
+       flutter doctor
+
+2. Clone โปรเจกต์และติดตั้ง dependencies:
 
        git clone <repository-url>
-       cd campo
+       cd campo_app
        flutter pub get
 
-3. สร้างไฟล์ .env ที่ root:
+3. สร้างไฟล์ `.env` ที่ root ของโปรเจกต์:
 
        SUPABASE_URL=https://your-project.supabase.co
        SUPABASE_ANON_KEY=your-publishable-or-anon-key
        GIPHY_API_KEY=your-giphy-api-key
 
-   ห้ามใช้ service_role key ในแอปมือถือ และห้าม commit ไฟล์ .env
+   แอปโหลด `.env` ตอนเริ่มทำงาน จึงต้อง restart แอปหลังแก้ไฟล์ ใช้ Supabase publishable/anon key ใน client เท่านั้น ห้ามใส่ `service_role` หรือ secret key และห้าม commit `.env`
 
-   สำหรับระบบลืมรหัสผ่าน ให้ตั้ง Site URL เป็น URL ปกติของเว็บ/โปรเจคเดิม และเพิ่ม redirect URL ให้ตรงกับแพลตฟอร์มที่ใช้:
+4. เตรียม Supabase project ตาม schema ที่แอปใช้งาน โดยต้องมีตารางหลัก `profiles`, `posts`, `comments`, `reactions`, `follows`, `friend_requests`, `groups`, `group_members`, `notifications`, `reports`, `conversations`, `conversation_participants` และ `messages` พร้อม foreign keys, enum values, triggers และ Row Level Security policies ที่ตรงกับการใช้งาน
 
-   - Flutter Web: `https://โดเมนของคุณ/reset-password` (ถ้าทดสอบในเครื่องให้ใช้ URL เช่น `http://localhost:xxxxx/reset-password`)
-   - Android/iOS: `campo://reset-password`
+   แอปเรียก PostgreSQL functions ต่อไปนี้สำหรับแชต จึงต้องสร้าง function เหล่านี้ใน Supabase ด้วย:
 
-   เพิ่ม URL เหล่านี้ใน Authentication > URL Configuration > Redirect URLs ของ Supabase โดยระบบจะเลือก URL ของเว็บอัตโนมัติเมื่อรันบน browser และเลือก deep link เมื่อรันบนมือถือ ห้ามใช้ `campo://reset-password` เป็น Site URL เพราะ browser จะไม่มีหน้าเว็บรองรับ URL นี้
+   - `get_or_create_conversation(other_user_id)` เปิดหรือสร้างห้องคุยส่วนตัว
+   - `get_my_conversations()` โหลดรายการห้องของผู้ใช้และข้อมูลข้อความล่าสุด
+   - `get_peer_last_read_at(p_conversation_id)` อ่านเวลาอ่านล่าสุดของอีกฝ่าย
 
-4. ตั้งค่า Supabase ให้มีตารางและ policy ที่แอปใช้ เช่น profiles, posts, comments, reactions, follows, friend_requests, notifications, groups, group_members, conversations, conversation_participants, messages และ reports
+   เปิด Supabase Realtime ให้ตาราง `messages` และ `notifications` ด้วย นโยบาย Storage ต้องอนุญาตให้อัปโหลด/อ่านไฟล์ตาม bucket ที่แอปใช้ (`avatars` และ `post-media`) และตรวจสิทธิ์จาก user ID
 
-   ตาราง friend_requests ต้องให้ผู้ใช้เห็นคำขอที่ตนส่งหรือได้รับ และผู้รับเปลี่ยนสถานะเป็น accepted ได้ ต้องมี trigger สร้าง notification ที่มี type = 'friend_request' เมื่อมีคำขอใหม่ หาก notifications.type เป็น text/varchar ไม่ต้องสร้าง enum public.notification_type
+   Repository นี้ไม่มีไฟล์ migration SQL สำหรับสร้าง schema ให้รันอัตโนมัติ ให้จัดการ schema, functions, triggers, RLS และ Storage policies ใน Supabase project เอง ตรวจให้ enum `post_visibility` มีค่า `public`, `friends`, `private`; enum สำหรับโพสต์ต้องรองรับ `text`, `image`, `video`; และ reaction ต้องรองรับ `like`, `love`, `haha`, `wow`, `sad`, `angry`, `dislike`
 
-   หากใช้ enum post_visibility ต้องมีค่า friends:
+5. ตั้งค่า Authentication > URL Configuration ใน Supabase สำหรับ reset password:
 
-       ALTER TYPE public.post_visibility
-       ADD VALUE IF NOT EXISTS 'friends';
+   - Site URL ใช้ URL หลักของเว็บแอป
+   - เพิ่ม redirect URL ของเว็บ เช่น `http://localhost:xxxxx/reset-password` สำหรับทดสอบ หรือ URL เว็บจริง
+   - เพิ่ม deep link `campo://reset-password` สำหรับ Android/iOS
 
-   โปรเจคนี้ไม่มีโฟลเดอร์ migration ของ Supabase แล้ว ให้จัดการ schema และ policy ผ่าน Supabase project เอง
+   อย่าตั้ง `campo://reset-password` เป็น Site URL เพราะ browser ไม่มีหน้าเว็บรองรับ URL นี้
 
-5. รันแอปด้วย flutter run
+6. เริ่มแอป:
 
-## ฟีเจอร์และวิธีใช้งาน
+       flutter run
 
-- ฟีด: ดูโพสต์เรียงใหม่ไปเก่า สร้าง/แก้ไข/ลบโพสต์ข้อความ รูปภาพ หรือวิดีโอสั้น และเลือกการมองเห็นเป็นสาธารณะ เพื่อน หรือส่วนตัว
-- โซเชียล: ติดตาม/เลิกติดตาม แอดเพื่อน รับ/ปฏิเสธ/ยกเลิกคำขอ และลบเพื่อน โดยสถานะจะแสดงในฟีด
-- การโต้ตอบ: กดถูกใจ ไม่ถูกใจ รีแอคชัน emoji แสดงความคิดเห็น แนบ emoji, GIF, รูปภาพ และวิดีโอสั้น
-- การค้นหา: ค้นหาผู้ใช้และ hashtag ในช่องเดียว และแตะ hashtag เพื่อดูโพสต์ที่เกี่ยวข้อง
-- แชต: สนทนาแบบ 1 ต่อ 1 พร้อมส่งข้อความ รูปภาพ GIF และวิดีโอ
-- กลุ่ม: สร้าง แก้ไข เข้าร่วม ออกจาก และลบกลุ่ม พร้อมฟีดภายในกลุ่ม
-- การแจ้งเตือน: ติดตาม รีแอคชัน คอมเมนต์ และคำขอเป็นเพื่อนแบบ in-app
+## การทดสอบ
 
-## ระบบที่ยังขาดหรือควรพัฒนาต่อ
+มี unit tests สำหรับ model และ helper บางส่วนใน `test/` ครอบคลุมแชต คอมเมนต์/สื่อ โพสต์ โปรไฟล์/กลุ่ม และรีแอคชัน ยังไม่มี widget tests หรือ integration tests ที่ทดสอบการเชื่อมกับ Supabase จริง
 
-- Push Notification สำหรับแจ้งเตือนแม้ไม่ได้เปิดแอป
-- หน้าผู้ดูแลระบบสำหรับตรวจสอบและจัดการรายงานโพสต์
-- แจ้งเตือนผู้ส่งเมื่อคำขอเป็นเพื่อนถูกยอมรับ
-- Automated tests และ integration tests สำหรับ Auth, ฟีด, เพื่อน และแชต
-- Pagination และการโหลดข้อมูลแบบต่อเนื่องสำหรับฟีด คอมเมนต์ แชต และแจ้งเตือน
-- ระบบบล็อกผู้ใช้และตัวเลือกความเป็นส่วนตัวเพิ่มเติม
-- การตรวจสอบ/ลด warning และ deprecated API จาก flutter analyze
+รันชุดทดสอบและตรวจ static analysis ด้วย:
+
+    flutter test
+    flutter analyze
+
+ทดสอบ flow ที่ต้องใช้ Supabase ด้วยบัญชีทดสอบอย่างน้อย 2 บัญชี:
+
+1. ส่งคำขอเป็นเพื่อนจากบัญชี A ไป B แล้วรับ ปฏิเสธ และทดสอบลบเพื่อน
+2. สร้างโพสต์ที่ตั้ง visibility แต่ละแบบ แล้วตรวจว่าผู้ใช้ที่ไม่มีสิทธิ์ไม่เห็นโพสต์
+3. สร้างโพสต์ที่มี `#แท็ก` แล้วค้นหาจากช่องค้นหารวม และแตะแฮชแท็กบนโพสต์
+4. สร้างกลุ่ม ทดสอบเข้าร่วม/ออกจากกลุ่ม และโพสต์ภายในกลุ่ม
+5. ส่งข้อความและสื่อในแชต ตรวจสถานะยังไม่อ่าน/อ่านแล้วและการอัปเดต Realtime
+6. กดรีแอคชัน คอมเมนต์ แนบสื่อ และตรวจรายการแจ้งเตือน
 
 ## ข้อจำกัดสื่อ
 
-- รูปภาพสูงสุด 4 รูปต่อโพสต์ และวิดีโอสั้น 1 ไฟล์ต่อโพสต์
-- รูปภาพประมาณไม่เกิน 5 MB และวิดีโอประมาณไม่เกิน 50 MB ต่อไฟล์
-- รองรับ JPEG, PNG, WebP, GIF, MP4, MOV, M4V และ WebM ตาม Storage policy
-- GIF จาก GIPHY เก็บเป็น URL ไม่ได้อัปโหลดเข้า Storage
+- โพสต์แนบรูปได้สูงสุด 4 รูป หรือวิดีโอ 1 ไฟล์
+- รูปและไฟล์ภาพแนบสูงสุด 5 MB ต่อไฟล์; วิดีโอสูงสุด 50 MB ต่อไฟล์
+- รูปแบบภาพที่ Storage รองรับ: JPEG, PNG, WebP และ GIF
+- รูปแบบวิดีโอที่ Storage รองรับ: MP4, MOV, M4V และ WebM (การเลือก/เล่นขึ้นกับความสามารถของแพลตฟอร์ม)
+- GIF จาก GIPHY จัดเก็บเป็น URL; ไม่อัปโหลดเข้า Supabase Storage
 
-## คำสั่งที่ใช้บ่อย
-
-    flutter pub get
-    flutter analyze
-    flutter test
-    flutter build apk --release
-
-## แนวทางทดสอบฟีเจอร์เพื่อน
-
-ใช้บัญชีทดสอบ 2 บัญชี:
-
-1. บัญชี A เปิดโปรไฟล์ B แล้วกด แอดเพื่อน
-2. ตรวจสอบว่าบัญชี B เห็นแจ้งเตือนและคำขอในหน้าคำขอเป็นเพื่อน
-3. ทดสอบ รับคำขอ และตรวจสอบว่าทั้งสองบัญชีแสดงสถานะ เพื่อน
-4. ทดสอบ ปฏิเสธคำขอ และตรวจสอบว่าคำขอหายไป
-5. ทดสอบ ยกเลิกคำขอจากบัญชีผู้ส่ง ระบบต้องถามยืนยันก่อน และหลังยืนยันสถานะในฟีดต้องเปลี่ยนทันที
-
-## โครงสร้างโปรเจค
+## โครงสร้างโปรเจกต์
 
     lib/
-    ├── core/                  theme และ utility กลาง
-    ├── data/                  repository และ service ที่ใช้ร่วมกัน
-    ├── features/              auth, feed, post, profile, search, chat, groups และ reports
-    └── shared_widgets/        widget ที่ใช้ซ้ำ เช่น avatar และตัวเลือกสื่อ
+    ├── core/                  ธีมและ utility กลาง
+    ├── data/                  Storage และ GIPHY repositories
+    ├── features/              auth, feed, post, profile, search, chat,
+    │                           group_page, notifications, report, settings, shell
+    └── shared_widgets/        widget ที่ใช้ซ้ำ เช่น avatar, สื่อ และ hashtag
+    test/                       unit tests ของ model/helper
+    supabase/migrations/        ตำแหน่ง migration (ปัจจุบันไม่มีไฟล์ SQL)
+
+## สิ่งที่ยังไม่มีหรือควรพัฒนาต่อ
+
+- Push notifications เมื่อปิดแอป (ปัจจุบันเป็น in-app notifications)
+- หน้า admin สำหรับตรวจสอบและจัดการรายงาน
+- แจ้งผู้ส่งเมื่อคำขอเป็นเพื่อนของตนได้รับการยอมรับ
+- Widget/integration tests สำหรับ Auth, ฟีด, เพื่อน, กลุ่ม และแชต
+- Pagination สำหรับฟีด คอมเมนต์ แชต และการแจ้งเตือน
+- ระบบบล็อกผู้ใช้และตัวเลือกความเป็นส่วนตัวเพิ่มเติม
 
 ## ความปลอดภัย
 
-- เปิด Row Level Security ให้ทุกตารางใน Supabase
-- บังคับสิทธิ์การอ่านโพสต์และสิทธิ์แก้ไขที่ database policy ไม่ใช่เฉพาะ UI
-- ห้ามใส่ service_role key ในแอป
-- ตรวจสอบ Storage policy สำหรับการอัปโหลดและอ่านไฟล์
-- การแจ้งเตือนปัจจุบันเป็น in-app notification ไม่ใช่ push notification
+- เปิด Row Level Security สำหรับตารางที่ client เข้าถึง และกำหนด policy ให้ตรวจสิทธิ์ที่ฐานข้อมูล
+- อย่าพึ่งการซ่อนปุ่มใน UI เป็นมาตรการควบคุมสิทธิ์
+- ห้ามใส่ Supabase `service_role`/secret key ในแอปหรือ repository
+- ตรวจ Storage policies สำหรับ bucket `avatars` และ `post-media`
+- GIPHY key เป็น public API key ที่ฝังใน client ได้ตามข้อกำหนดของ GIPHY; ห้ามใช้ secret key
