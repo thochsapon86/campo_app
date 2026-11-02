@@ -126,12 +126,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
-  Future<void> _send() =>
-      _sendContent(
-        _controller.text.trim(),
-        clearComposer: true,
-        attachments: List.of(_pendingMedia),
-      );
+  Future<void> _send() => _sendContent(
+    _controller.text.trim(),
+    clearComposer: true,
+    attachments: List.of(_pendingMedia),
+  );
 
   /// เลือก GIF จากหน้าต่างเดียวกับที่ใช้ในคอมเมนต์ แล้วส่งเข้าแชททันที
   Future<void> _pickGif() async {
@@ -154,7 +153,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('เลือกรูป/วิดีโอไม่สำเร็จ: ${friendlyError(e)}')),
+        SnackBar(
+          content: Text('เลือกรูป/วิดีโอไม่สำเร็จ: ${friendlyError(e)}'),
+        ),
       );
     }
   }
@@ -313,11 +314,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             if (_pendingMedia.isNotEmpty) ...[
               PendingMediaStrip(
                 media: _pendingMedia,
-                onRemove: (index) => setState(() => _pendingMedia.removeAt(index)),
+                onRemove: (index) =>
+                    setState(() => _pendingMedia.removeAt(index)),
                 enabled: !_sending,
               ),
-              const SizedBox(height: 8),
             ],
+            /*
+            const SizedBox(width: 8),
+            IconButton.filled(
+              tooltip: 'ส่งข้อความ',
+              onPressed: _sending ? null : _send,
+              icon: _sending
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Theme.of(context).colorScheme.onPrimary,
+                      ),
+                    )
+                  : const Icon(Icons.send),
+            ),
+            */
             Row(
               children: [
                 IconButton(
@@ -353,12 +371,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 IconButton.filled(
                   onPressed: _sending ? null : _send,
                   icon: _sending
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         )
                       : const Icon(Icons.send),
@@ -385,7 +403,7 @@ class _DateChip extends StatelessWidget {
       child: Text(
         label,
         style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: Colors.grey),
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
     );
   }
@@ -465,8 +483,27 @@ class _MessageBubble extends StatelessWidget {
           if (message.parsedContent.text.isNotEmpty)
             Text(
               message.parsedContent.text,
+              // onPrimary = ขาวบนฟ้าเข้ม (5.17:1) / เข้มบนฟ้าอ่อนใน dark mode (7.0:1)
+              style: TextStyle(
+                color: isMine ? scheme.onPrimary : scheme.onSurface,
+              ),
+            ),
+          const SizedBox(height: 2),
+          Text(
+            time,
+            style: TextStyle(
+              fontSize: 11,
+              // เดิม white70 / grey ให้ contrast แค่ 2.7-2.9:1 -> ใช้สีเต็มที่ผ่าน AA
+              color: isMine ? scheme.onPrimary : scheme.onSurfaceVariant,
+            ),
+          ),
+          /*
+          if (message.parsedContent.text.isNotEmpty)
+            Text(
+              message.parsedContent.text,
               style: TextStyle(color: isMine ? Colors.white : scheme.onSurface),
             ),
+          */
           for (final attachment in message.parsedContent.attachments) ...[
             const SizedBox(height: 4),
             RemoteMediaView(attachment: attachment),

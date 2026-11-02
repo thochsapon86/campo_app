@@ -52,6 +52,76 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _handleFriend(
+    BuildContext context,
+    WidgetRef ref,
+    String targetId,
+    String status,
+  ) async {
+    final repo = ref.read(profileRepositoryProvider);
+    try {
+      if (status == 'friends') {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('ยกเลิกการเป็นเพื่อน?'),
+            content: const Text(
+              'ต้องการยกเลิกการเป็นเพื่อนกับผู้ใช้นี้หรือไม่',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('ไม่ใช่'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('ยืนยันยกเลิก'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true) return;
+        await repo.removeFriend(targetId);
+      } else if (status == 'pending_received') {
+        await repo.acceptFriendRequest(targetId);
+      } else if (status == 'pending_sent') {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('ยกเลิกคำขอเป็นเพื่อน?'),
+            content: const Text('ต้องการยกเลิกคำขอเป็นเพื่อนนี้หรือไม่'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('ไม่ใช่'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('ยกเลิกคำขอ'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true) return;
+        await repo.removeFriend(targetId);
+      } else {
+        await repo.sendFriendRequest(targetId);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('จัดการคำขอเป็นเพื่อนไม่สำเร็จ: ${friendlyError(e)}'),
+          ),
+        );
+      }
+    } finally {
+      ref.invalidate(friendStatusProvider(targetId));
+      ref.invalidate(incomingFriendRequestsProvider);
+      ref.invalidate(feedProvider);
+    }
+  }
+
   /// กด "ส่งข้อความ": ขอห้องจาก RPC (ไม่เคยคุยกันจะสร้างให้) แล้วเปิดห้อง
   Future<void> _openChat(
     BuildContext context,
@@ -112,9 +182,7 @@ class ProfileScreen extends ConsumerWidget {
                   );
                 } else if (value == 'settings') {
                   await Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const SettingsScreen(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
                   );
                 }
               },
@@ -308,24 +376,70 @@ class ProfileScreen extends ConsumerWidget {
     Profile profile,
   ) {
     final following = ref.watch(isFollowingProvider(profile.id)).value ?? false;
-    return Row(
+    final friendStatus =
+        ref.watch(friendStatusProvider(profile.id)).value ?? 'none';
+    return Column(
       children: [
-        Expanded(
-          // ยังไม่ติดตาม = ปุ่มสีหลักเต็ม / ติดตามอยู่ = ปุ่มกรอบ (กดอีกทีเพื่อเลิกติดตาม)
-          child: following
-              ? OutlinedButton(
-                  onPressed: () =>
-                      _toggleFollow(context, ref, profile.id, following),
-                  child: const Text('กำลังติดตาม'),
-                )
-              : ElevatedButton(
-                  onPressed: () =>
-                      _toggleFollow(context, ref, profile.id, following),
-                  child: const Text('ติดตาม'),
-                ),
+        Row(
+          children: [
+            Expanded(
+              child: following
+                  ? ElevatedButton(
+                      onPressed: () =>
+                          _toggleFollow(context, ref, profile.id, following),
+                      style: _selectedActionButtonStyle(context),
+                      child: const Text('กำลังติดตาม'),
+                    )
+                  : OutlinedButton(
+                      onPressed: () =>
+                          _toggleFollow(context, ref, profile.id, following),
+                      style: _unselectedActionButtonStyle(context),
+                      child: const Text('ติดตาม'),
+                    ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: friendStatus == 'friends'
+                  ? ElevatedButton.icon(
+                      onPressed: () =>
+                          _handleFriend(context, ref, profile.id, friendStatus),
+                      style: _selectedActionButtonStyle(context),
+                      icon: Icon(
+                        friendStatus == 'friends'
+                            ? Icons.people
+                            : Icons.person_add_alt_1,
+                        size: 18,
+                      ),
+                      label: const Text('เพื่อนแล้ว'),
+                    )
+                  : OutlinedButton.icon(
+                      onPressed: () =>
+                          _handleFriend(context, ref, profile.id, friendStatus),
+                      style: _unselectedActionButtonStyle(context),
+                      icon: Icon(
+                        friendStatus == 'friends'
+                            ? Icons.people
+                            : friendStatus == 'pending_received'
+                            ? Icons.how_to_reg
+                            : Icons.person_add_alt_1,
+                        size: 18,
+                      ),
+                      label: Text(
+                        friendStatus == 'friends'
+                            ? 'เพื่อนแล้ว'
+                            : friendStatus == 'pending_sent'
+                            ? 'ยกเลิกคำขอ'
+                            : friendStatus == 'pending_received'
+                            ? 'รับเป็นเพื่อน'
+                            : 'แอดเพื่อน',
+                      ),
+                    ),
+            ),
+          ],
         ),
-        const SizedBox(width: 8),
-        Expanded(
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
           child: OutlinedButton.icon(
             onPressed: () => _openChat(context, ref, profile),
             icon: const Icon(Icons.chat_bubble_outline, size: 18),
@@ -333,6 +447,23 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+
+  ButtonStyle _selectedActionButtonStyle(BuildContext context) {
+    return ElevatedButton.styleFrom(
+      backgroundColor: Theme.of(context).colorScheme.primary,
+      foregroundColor: Colors.white,
+      side: BorderSide.none,
+    );
+  }
+
+  ButtonStyle _unselectedActionButtonStyle(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return OutlinedButton.styleFrom(
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      foregroundColor: primary,
+      side: BorderSide(color: primary),
     );
   }
 }

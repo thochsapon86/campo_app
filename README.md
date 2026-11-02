@@ -1,104 +1,129 @@
-<!-- วางไฟล์นี้ที่ root ของโปรเจกต์ (ข้างๆ pubspec.yaml) -->
 # Campo
 
-โซเชียลเน็ตเวิร์กสำหรับอาจารย์และนักศึกษา มทร.ธัญบุรี (RMUTT) — โพสต์ รีแอค คอมเมนต์ แชท 1-1 และกลุ่มวิชา ในแอปเดียว
+Campo คือแอป Social Network สำหรับนักศึกษา อาจารย์ และบุคลากรของ RMUTT พัฒนาด้วย Flutter และใช้ Supabase เป็นระบบหลังบ้าน
 
-**Tech stack:** Flutter + Dart · Supabase (PostgreSQL, Auth, Realtime, Storage) · Riverpod
+## ฟีเจอร์ปัจจุบัน
 
-## ฟีเจอร์ (MVP)
+- สมัครสมาชิก เข้าสู่ระบบ แก้ไขโปรไฟล์ และเปลี่ยนรูปโปรไฟล์
+- ลืมรหัสผ่าน ส่งลิงก์รีเซ็ตทางอีเมล และตั้งรหัสผ่านใหม่ในแอป
+- โปรไฟล์สาธารณะและการค้นหาผู้ใช้จากชื่อหรือ username
+- ติดตามและเลิกติดตามผู้ใช้
+- แอดเพื่อน รับคำขอ ปฏิเสธคำขอ ยกเลิกคำขอ และลบเพื่อน
+- หน้าคำขอเป็นเพื่อน พร้อมปุ่มรับหรือปฏิเสธ และแจ้งเตือนคำขอใหม่
+- ฟีดเรียงโพสต์จากใหม่ไปเก่า พร้อมแสดงสถานะความสัมพันธ์กับเจ้าของโพสต์
+- สร้าง แก้ไข และลบโพสต์ข้อความ รูปภาพ และวิดีโอสั้น
+- กำหนดการมองเห็นโพสต์เป็นสาธารณะ เพื่อน หรือส่วนตัว รวมถึงแก้ไขโพสต์เก่าได้
+- กดถูกใจ ไม่ถูกใจ และรีแอคชัน emoji พร้อมตัวเลขสรุปรีแอคชัน
+- แสดงความคิดเห็นพร้อม emoji, GIF จาก GIPHY, รูปภาพ และวิดีโอสั้น
+- ค้นหาและกด hashtag เพื่อดูโพสต์ทั้งหมดที่ใช้ hashtag นั้น
+- แชตแบบ 1 ต่อ 1 ส่งข้อความ รูปภาพ GIF และวิดีโอ
+- สร้าง แก้ไข เข้าร่วม ออกจาก และลบกลุ่ม พร้อมฟีดภายในกลุ่ม
+- รายงานโพสต์ที่ไม่เหมาะสม
+- แจ้งเตือนการติดตาม รีแอคชัน คอมเมนต์ และคำขอเป็นเพื่อนแบบ in-app
+- รองรับธีมสว่างและมืด
 
-| หมวด | สิ่งที่ทำได้ |
-|---|---|
-| บัญชี | สมัคร / เข้าสู่ระบบ / ออกจากระบบ (Email + Password) |
-| โพสต์ | ข้อความ + รูปสูงสุด 4 รูป, แก้ไข/ลบโพสต์ของตัวเอง, ฟีดเรียงตามเวลา |
-| ปฏิสัมพันธ์ | รีแอคชั่น 7 แบบ (ดูได้ว่าใครรีแอคอะไร), คอมเมนต์พร้อมอิโมจิ GIF รูปภาพ และวิดีโอ |
-| ผู้ใช้ | โปรไฟล์ (รูปครอบตัดได้), ติดตาม/เลิกติดตาม, รายชื่อผู้ติดตาม, ค้นหาผู้ใช้ |
-| แชท | แชท 1-1 Realtime พร้อมอิโมจิ GIF รูปภาพ วิดีโอ สถานะอ่านแล้ว ป้ายยังไม่อ่าน ป้ายวันที่ และตั้งชื่อเล่น |
-| แจ้งเตือน | in-app (รีแอค/คอมเมนต์/ติดตาม) Realtime, แตะแล้วไปหน้าที่เกี่ยวข้อง, ลบได้ |
-| กลุ่มวิชา | สร้าง/ค้นหา/เข้าร่วม/ออกจากกลุ่ม, ฟีดและโพสต์ในกลุ่ม, ดูสมาชิก, เจ้าของเตะสมาชิก/ลบกลุ่ม |
-| รายงาน | รายงานโพสต์พร้อมเหตุผล (ผู้ดูแลดูที่ตาราง `reports` ใน Supabase) |
+## เทคโนโลยี
 
-### ตัดออกจาก MVP (ออกแบบไว้แล้ว ทำใน Phase 2)
-push notification, แชทส่งรูป/ไฟล์, ค้นหาด้วยแท็ก/hashtag, วิดีโอ, กลุ่มส่วนตัว/ขออนุมัติเข้าร่วม, role แอดมินย่อยในกลุ่ม, หน้าจัดการรายงานในแอป
+- Flutter / Dart
+- Riverpod สำหรับจัดการ state
+- Supabase Auth, PostgreSQL, Realtime และ Storage
+- video_player สำหรับเล่นวิดีโอสั้น
+- image_picker สำหรับเลือกรูปภาพและวิดีโอ
+- GIPHY API สำหรับค้นหา GIF
 
-## วิธีรันโปรเจกต์
+## การติดตั้ง
 
-**ต้องมี:** Flutter SDK (Dart 3+), บัญชี [Supabase](https://supabase.com)
+1. ติดตั้ง Flutter SDK และ Dart 3.13.1 ขึ้นไป แล้วตรวจสอบด้วย flutter doctor
+2. Clone โปรเจคและติดตั้งแพ็กเกจ:
 
-1. **Clone และติดตั้ง package**
-   ```bash
-   git clone <ลิงก์ repo นี้>
-   cd campo
-   flutter pub get
-   ```
-2. **สร้างโปรเจกต์ Supabase** แล้วเปิด SQL Editor รันไฟล์ [`campo_supabase_schema.sql`](campo_supabase_schema.sql) ทั้งไฟล์ **หนึ่งครั้ง** บนโปรเจกต์ที่ว่างเปล่า
-   (ไฟล์เดียวสร้างครบ: ตาราง, RLS, trigger, ฟังก์ชันแชท, Realtime, Storage bucket `avatars` / `post-media`)
-   > ห้ามรันซ้ำบนฐานข้อมูลที่มีอยู่แล้ว จะ error เพราะมีตาราง/policy อยู่แล้ว
-3. **ตั้งค่า `.env`** ที่ root โปรเจกต์ (คัดลอกจาก `.env.example`)
-   ```env
-   SUPABASE_URL=https://xxxxxxxx.supabase.co
-   SUPABASE_ANON_KEY=sb_publishable_xxxxxxxx
-   GIPHY_API_KEY=xxxxxxxxxxxxxxxx
-   ```
-   ใช้เฉพาะ **publishable (anon) key** จาก Project Settings → API เท่านั้น
-   **ห้ามใส่ secret / service_role key** ในแอปหรือ commit ขึ้น GitHub (`.env` อยู่ใน `.gitignore` แล้ว)
-   สร้าง GIPHY API key ได้ที่ [GIPHY Developer Dashboard](https://developers.giphy.com/dashboard/)
-   key นี้เป็น public client key สำหรับเรียก API จากแอปโดยตรง; ก่อนเผยแพร่จริงให้ขอ Production key ตามเงื่อนไข GIPHY
-   หากไม่มี `GIPHY_API_KEY` ช่องเลือก GIF จะแจ้งวิธีตั้งค่า
-4. **ตั้งค่าแชทและไฟล์แนบ:** นำ SQL ในโฟลเดอร์ [`supabase/migrations`](supabase/migrations) ไปรันใน Supabase SQL Editor หนึ่งครั้ง เพื่อเปิดสถานะอ่านแล้วและอนุญาตให้ bucket `post-media` เก็บวิดีโอได้
-5. **ปิดการยืนยันอีเมลตอนทดสอบ (ถ้าต้องการ):** Supabase → Authentication → Providers → Email → ปิด "Confirm email"
-6. **รัน**
-   ```bash
-   flutter run
-   ```
-   บน iOS Simulator ยังพิมพ์ด้วยคีย์บอร์ด Mac ได้; เปิด `Connect Hardware Keyboard` ในเมนู Keyboard
-   หากต้องการเห็นคีย์บอร์ดบนหน้าจอ ให้เลือก `Toggle Software Keyboard` ในเมนูเดียวกัน
-7. **Build APK**
-   ```bash
-   flutter build apk --release
-   # ไฟล์อยู่ที่ build/app/outputs/flutter-apk/app-release.apk
-   ```
+       git clone <repository-url>
+       cd campo
+       flutter pub get
 
-## โครงสร้างโปรเจกต์
+3. สร้างไฟล์ .env ที่ root:
 
-```
-lib/
- ├─ core/            theme, utils (friendlyError แปล error เป็นข้อความไทย)
- ├─ data/            storage_repository (อัปโหลดรูป)
- ├─ features/
- │   ├─ auth/            สมัคร/เข้าสู่ระบบ
- │   ├─ feed/            ฟีดหลัก + PostCard
- │   ├─ post/            โพสต์, คอมเมนต์, รีแอคชั่น
- │   ├─ profile/         โปรไฟล์, ติดตาม, แก้ไขโปรไฟล์
- │   ├─ search/          ค้นหาผู้ใช้
- │   ├─ chat/            แชท 1-1, ตั้งค่าแชท
- │   ├─ notifications/   แจ้งเตือน
- │   ├─ group_page/      กลุ่มวิชา
- │   ├─ report/          รายงานโพสต์
- │   └─ shell/           แถบนำทางหลัก
- └─ shared_widgets/  UserAvatar, PostImages
-```
-แต่ละ feature แบ่ง `data/` (model + repository ที่คุยกับ Supabase) · `application/` (Riverpod providers) · `presentation/` (หน้าจอ)
+       SUPABASE_URL=https://your-project.supabase.co
+       SUPABASE_ANON_KEY=your-publishable-or-anon-key
+       GIPHY_API_KEY=your-giphy-api-key
+
+   ห้ามใช้ service_role key ในแอปมือถือ และห้าม commit ไฟล์ .env
+
+   สำหรับระบบลืมรหัสผ่าน ให้ตั้ง Site URL เป็น URL ปกติของเว็บ/โปรเจคเดิม และเพิ่ม redirect URL ให้ตรงกับแพลตฟอร์มที่ใช้:
+
+   - Flutter Web: `https://โดเมนของคุณ/reset-password` (ถ้าทดสอบในเครื่องให้ใช้ URL เช่น `http://localhost:xxxxx/reset-password`)
+   - Android/iOS: `campo://reset-password`
+
+   เพิ่ม URL เหล่านี้ใน Authentication > URL Configuration > Redirect URLs ของ Supabase โดยระบบจะเลือก URL ของเว็บอัตโนมัติเมื่อรันบน browser และเลือก deep link เมื่อรันบนมือถือ ห้ามใช้ `campo://reset-password` เป็น Site URL เพราะ browser จะไม่มีหน้าเว็บรองรับ URL นี้
+
+4. ตั้งค่า Supabase ให้มีตารางและ policy ที่แอปใช้ เช่น profiles, posts, comments, reactions, follows, friend_requests, notifications, groups, group_members, conversations, conversation_participants, messages และ reports
+
+   ตาราง friend_requests ต้องให้ผู้ใช้เห็นคำขอที่ตนส่งหรือได้รับ และผู้รับเปลี่ยนสถานะเป็น accepted ได้ ต้องมี trigger สร้าง notification ที่มี type = 'friend_request' เมื่อมีคำขอใหม่ หาก notifications.type เป็น text/varchar ไม่ต้องสร้าง enum public.notification_type
+
+   หากใช้ enum post_visibility ต้องมีค่า friends:
+
+       ALTER TYPE public.post_visibility
+       ADD VALUE IF NOT EXISTS 'friends';
+
+   โปรเจคนี้ไม่มีโฟลเดอร์ migration ของ Supabase แล้ว ให้จัดการ schema และ policy ผ่าน Supabase project เอง
+
+5. รันแอปด้วย flutter run
+
+## ฟีเจอร์และวิธีใช้งาน
+
+- ฟีด: ดูโพสต์เรียงใหม่ไปเก่า สร้าง/แก้ไข/ลบโพสต์ข้อความ รูปภาพ หรือวิดีโอสั้น และเลือกการมองเห็นเป็นสาธารณะ เพื่อน หรือส่วนตัว
+- โซเชียล: ติดตาม/เลิกติดตาม แอดเพื่อน รับ/ปฏิเสธ/ยกเลิกคำขอ และลบเพื่อน โดยสถานะจะแสดงในฟีด
+- การโต้ตอบ: กดถูกใจ ไม่ถูกใจ รีแอคชัน emoji แสดงความคิดเห็น แนบ emoji, GIF, รูปภาพ และวิดีโอสั้น
+- การค้นหา: ค้นหาผู้ใช้และ hashtag ในช่องเดียว และแตะ hashtag เพื่อดูโพสต์ที่เกี่ยวข้อง
+- แชต: สนทนาแบบ 1 ต่อ 1 พร้อมส่งข้อความ รูปภาพ GIF และวิดีโอ
+- กลุ่ม: สร้าง แก้ไข เข้าร่วม ออกจาก และลบกลุ่ม พร้อมฟีดภายในกลุ่ม
+- การแจ้งเตือน: ติดตาม รีแอคชัน คอมเมนต์ และคำขอเป็นเพื่อนแบบ in-app
+
+## ระบบที่ยังขาดหรือควรพัฒนาต่อ
+
+- Push Notification สำหรับแจ้งเตือนแม้ไม่ได้เปิดแอป
+- หน้าผู้ดูแลระบบสำหรับตรวจสอบและจัดการรายงานโพสต์
+- แจ้งเตือนผู้ส่งเมื่อคำขอเป็นเพื่อนถูกยอมรับ
+- Automated tests และ integration tests สำหรับ Auth, ฟีด, เพื่อน และแชต
+- Pagination และการโหลดข้อมูลแบบต่อเนื่องสำหรับฟีด คอมเมนต์ แชต และแจ้งเตือน
+- ระบบบล็อกผู้ใช้และตัวเลือกความเป็นส่วนตัวเพิ่มเติม
+- การตรวจสอบ/ลด warning และ deprecated API จาก flutter analyze
+
+## ข้อจำกัดสื่อ
+
+- รูปภาพสูงสุด 4 รูปต่อโพสต์ และวิดีโอสั้น 1 ไฟล์ต่อโพสต์
+- รูปภาพประมาณไม่เกิน 5 MB และวิดีโอประมาณไม่เกิน 50 MB ต่อไฟล์
+- รองรับ JPEG, PNG, WebP, GIF, MP4, MOV, M4V และ WebM ตาม Storage policy
+- GIF จาก GIPHY เก็บเป็น URL ไม่ได้อัปโหลดเข้า Storage
+
+## คำสั่งที่ใช้บ่อย
+
+    flutter pub get
+    flutter analyze
+    flutter test
+    flutter build apk --release
+
+## แนวทางทดสอบฟีเจอร์เพื่อน
+
+ใช้บัญชีทดสอบ 2 บัญชี:
+
+1. บัญชี A เปิดโปรไฟล์ B แล้วกด แอดเพื่อน
+2. ตรวจสอบว่าบัญชี B เห็นแจ้งเตือนและคำขอในหน้าคำขอเป็นเพื่อน
+3. ทดสอบ รับคำขอ และตรวจสอบว่าทั้งสองบัญชีแสดงสถานะ เพื่อน
+4. ทดสอบ ปฏิเสธคำขอ และตรวจสอบว่าคำขอหายไป
+5. ทดสอบ ยกเลิกคำขอจากบัญชีผู้ส่ง ระบบต้องถามยืนยันก่อน และหลังยืนยันสถานะในฟีดต้องเปลี่ยนทันที
+
+## โครงสร้างโปรเจค
+
+    lib/
+    ├── core/                  theme และ utility กลาง
+    ├── data/                  repository และ service ที่ใช้ร่วมกัน
+    ├── features/              auth, feed, post, profile, search, chat, groups และ reports
+    └── shared_widgets/        widget ที่ใช้ซ้ำ เช่น avatar และตัวเลือกสื่อ
 
 ## ความปลอดภัย
 
-- เปิด Row Level Security ทุกตาราง สิทธิ์ถูกบังคับที่ฐานข้อมูล ไม่ใช่แค่ซ่อนปุ่มใน UI
-  (เช่น โพสต์ในกลุ่มได้เฉพาะสมาชิก, แก้/ลบได้เฉพาะเจ้าของ, แชทเห็นเฉพาะคู่สนทนา)
-- ห้องแชทและแจ้งเตือนสร้างผ่าน RPC/trigger (SECURITY DEFINER) เท่านั้น client สร้างเองไม่ได้
-- Storage จำกัดรูปไว้ที่ 5 MB และวิดีโอที่ 50 MB ต่อไฟล์ โดยเก็บไฟล์แชท/คอมเมนต์ใน bucket `post-media`
-
-## ข้อจำกัดที่ทราบ
-
-- โปรไฟล์ส่วนตัว (`is_private`) ยังไม่ถูกบังคับใช้
-- กลุ่มเป็นแบบสาธารณะอย่างเดียว และแก้ชื่อ/คำอธิบายกลุ่มหลังสร้างยังไม่ได้
-- ชื่อเล่นในแชทเห็นเฉพาะคนที่ตั้ง
-- ไฟล์รูปเก่าใน Storage ไม่ถูกลบเมื่อเปลี่ยนรูป/ลบโพสต์
-- แก้ไขรูปในโพสต์ที่โพสต์แล้วไม่ได้ (แก้ได้เฉพาะข้อความ)
-
-## ทดสอบ
-
-(เพิ่มในสัปดาห์ที่ 5: ตาราง test case ≥ 10 เคส และ bug log)
-
-## เอกสารอื่น
-
-- [`campo_project_summary.md`](campo_project_summary.md) — สรุประบบและแผนงานรายสัปดาห์
+- เปิด Row Level Security ให้ทุกตารางใน Supabase
+- บังคับสิทธิ์การอ่านโพสต์และสิทธิ์แก้ไขที่ database policy ไม่ใช่เฉพาะ UI
+- ห้ามใส่ service_role key ในแอป
+- ตรวจสอบ Storage policy สำหรับการอัปโหลดและอ่านไฟล์
+- การแจ้งเตือนปัจจุบันเป็น in-app notification ไม่ใช่ push notification

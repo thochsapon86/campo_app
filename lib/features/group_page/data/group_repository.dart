@@ -94,6 +94,22 @@ class GroupRepository {
     return Group.fromJson(row, isMember: true);
   }
 
+  Future<void> updateGroup({
+    required String groupId,
+    required String name,
+    String? description,
+  }) async {
+    await _client
+        .from('groups')
+        .update({
+          'name': name.trim(),
+          'description': description?.trim().isEmpty == true
+              ? null
+              : description?.trim(),
+        })
+        .eq('id', groupId);
+  }
+
   Future<void> joinGroup(String groupId) async {
     await _client.from('group_members').insert({
       'group_id': groupId,

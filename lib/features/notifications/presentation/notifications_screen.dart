@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/error_message.dart';
 import '../../post/presentation/post_detail_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
+import '../../profile/presentation/friend_requests_screen.dart';
 import '../application/notification_providers.dart';
 import '../data/notification_model.dart';
 
@@ -30,6 +31,8 @@ class NotificationsScreen extends ConsumerWidget {
         return Icons.mode_comment;
       case 'follow':
         return Icons.person_add;
+      case 'friend_request':
+        return Icons.person_add_alt_1;
       default:
         return Icons.notifications;
     }
@@ -51,6 +54,12 @@ class NotificationsScreen extends ConsumerWidget {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => ProfileScreen(userId: n.actorId)),
       );
+      return;
+    }
+    if (n.type == 'friend_request' && context.mounted) {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const FriendRequestsScreen()));
       return;
     }
     // รีแอคชั่น/คอมเมนต์ -> ไปหน้าโพสต์นั้น (follow ไม่มี refId จึงไม่ไปไหน)
@@ -140,6 +149,13 @@ class NotificationsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('แจ้งเตือน'),
         actions: [
+          IconButton(
+            tooltip: 'คำขอเป็นเพื่อน',
+            icon: const Icon(Icons.person_add_alt_1),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const FriendRequestsScreen()),
+            ),
+          ),
           // เมนู ⋮ รวมคำสั่งที่ทำกับทั้งรายการ
           PopupMenuButton<String>(
             onSelected: (value) async {

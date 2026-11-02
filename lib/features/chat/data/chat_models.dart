@@ -45,7 +45,6 @@ class ChatConversation {
     return parsed.text;
   }
 
-
   /// แปลง JSON ที่ฟังก์ชัน SQL คืนมา (ชื่อ key ตรงกับคอลัมน์ที่ returns table)
   factory ChatConversation.fromJson(Map<String, dynamic> json) {
     return ChatConversation(

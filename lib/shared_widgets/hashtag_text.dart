@@ -1,35 +1,33 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-/// Displays hashtags in bold dark blue while preserving the surrounding text.
 class HashtagText extends StatelessWidget {
-  const HashtagText(this.text, {super.key, this.style});
+  const HashtagText({super.key, required this.text, required this.onTap});
 
   final String text;
-  final TextStyle? style;
-
-  static final _hashtagPattern = RegExp(
-    r'(?<![\wก-๙])#[\p{L}\p{N}_]+',
-    unicode: true,
-  );
+  final ValueChanged<String> onTap;
 
   @override
   Widget build(BuildContext context) {
-    final baseStyle = style ?? DefaultTextStyle.of(context).style;
+    final baseStyle = DefaultTextStyle.of(context).style;
     final hashtagStyle = baseStyle.copyWith(
       color: const Color(0xFF1565C0),
       fontWeight: FontWeight.w700,
     );
+    final regex = RegExp(r'#[A-Za-z0-9_ก-๙]+');
     final spans = <TextSpan>[];
     var cursor = 0;
 
-    for (final match in _hashtagPattern.allMatches(text)) {
+    for (final match in regex.allMatches(text)) {
       if (match.start > cursor) {
         spans.add(TextSpan(text: text.substring(cursor, match.start)));
       }
+      final hashtag = match.group(0)!;
       spans.add(
         TextSpan(
-          text: match.group(0),
+          text: hashtag,
           style: hashtagStyle,
+          recognizer: TapGestureRecognizer()..onTap = () => onTap(hashtag),
         ),
       );
       cursor = match.end;

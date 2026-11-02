@@ -4,17 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/error_message.dart';
-import '../../../shared_widgets/hashtag_text.dart';
 import '../../../shared_widgets/post_images.dart';
+import '../../../shared_widgets/post_video.dart';
+import '../../../shared_widgets/hashtag_text.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../../chat/application/chat_providers.dart';
 import '../../chat/presentation/chat_list_screen.dart';
 import '../../post/application/post_providers.dart';
+import '../../profile/application/profile_providers.dart';
 import '../../post/data/post_model.dart';
 import '../../post/presentation/comments_sheet.dart';
 import '../../post/presentation/reactions_sheet.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../report/presentation/report_dialog.dart';
+import '../../search/presentation/hashtag_search_screen.dart';
 import '../../search/presentation/user_search_screen.dart';
 
 /// แปลงชนิด reaction (ตรงกับ reaction_type enum ใน schema) เป็น emoji
@@ -62,7 +65,10 @@ class FeedScreen extends ConsumerWidget {
           ),
           // ไอคอนแชทมุมขวาบนตาม mockup — กดแล้วเปิดหน้ารายการห้องแชท
           IconButton(
-            tooltip: 'แชท',
+            // อ่านออกเสียงจำนวนที่ยังไม่อ่านด้วย (ป้ายตัวเลขเฉยๆ screen reader จะอ่านไม่ถึง)
+            tooltip: (ref.watch(chatUnreadCountProvider).value ?? 0) > 0
+                ? 'แชท มี ${ref.watch(chatUnreadCountProvider).value} ห้องที่ยังไม่อ่าน'
+                : 'แชท',
             // ป้ายตัวเลข = จำนวนห้องที่มีข้อความยังไม่อ่าน (0 = ซ่อนป้าย)
             icon: Badge(
               isLabelVisible:
@@ -83,6 +89,7 @@ class FeedScreen extends ConsumerWidget {
         // ว่าโหลดเสร็จแล้วเมื่อไหร่ (ไม่งั้นวงกลมหมุนจะไม่ยอมหายไป)
         onRefresh: () async {
           ref.invalidate(feedProvider);
+          ref.invalidate(friendStatusProvider);
           await ref.read(feedProvider.future);
         },
         child: feedAsync.when(
@@ -178,38 +185,73 @@ class PostCard extends ConsumerWidget {
   /// เปิด dialog แก้ไขข้อความโพสต์ มี TextField เติมข้อความเดิมไว้ให้แล้ว
   Future<void> _editPost(BuildContext context, WidgetRef ref) async {
     final controller = TextEditingController(text: post.content ?? '');
+    var selectedVisibility = post.visibility;
 
-    final newContent = await showDialog<String>(
+    final result = await showDialog<Map<String, String>>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('แก้ไขโพสต์'),
-        content: TextField(
-          controller: controller,
-          maxLines: 5,
-          autofocus: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('แก้ไขโพสต์'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: controller,
+                maxLines: 5,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'ข้อความ',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: selectedVisibility,
+                decoration: const InputDecoration(
+                  labelText: 'ผู้ที่เห็นโพสต์นี้',
+                  prefixIcon: Icon(Icons.visibility_outlined),
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'public', child: Text('สาธารณะ')),
+                  DropdownMenuItem(value: 'friends', child: Text('เพื่อน')),
+                  DropdownMenuItem(value: 'private', child: Text('ส่วนตัว')),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setDialogState(() => selectedVisibility = value);
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('ยกเลิก'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop({
+                'content': controller.text.trim(),
+                'visibility': selectedVisibility,
+              }),
+              child: const Text('บันทึก'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('ยกเลิก'),
-          ),
-          ElevatedButton(
-            // ส่งข้อความที่พิมพ์กลับออกไปตอนกดบันทึก (trim ตัดช่องว่างหัว
-            // ท้ายออกก่อน เหมือนกับตอนสร้างโพสต์ใหม่)
-            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('บันทึก'),
-          ),
-        ],
       ),
     );
 
-    // คืนค่า null ตอนกดยกเลิก หรือข้อความว่างเปล่าหลัง trim ไม่ต้องทำอะไรต่อ
-    if (newContent == null || newContent.isEmpty) return;
+    if (result == null) return;
 
     try {
       await ref
           .read(postRepositoryProvider)
-          .updatePost(postId: post.id, content: newContent);
+          .updatePost(
+            postId: post.id,
+            content: result['content'] ?? '',
+            visibility: result['visibility'] ?? 'public',
+          );
       ref.invalidate(feedProvider);
     } catch (e) {
       // เช็ค context.mounted ก่อนใช้ ScaffoldMessenger หลัง await เสมอ
@@ -357,6 +399,9 @@ class PostCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final friendStatus = isOwner
+        ? null
+        : ref.watch(friendStatusProvider(post.authorId));
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -390,11 +435,55 @@ class PostCard extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                post.authorDisplayName ?? 'ผู้ใช้',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      post.authorDisplayName ?? 'ผู้ใช้',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                  if (!isOwner && friendStatus != null)
+                                    friendStatus.when(
+                                      data: (status) => status == 'friends'
+                                          ? Padding(
+                                              padding: const EdgeInsets.only(
+                                                left: 8,
+                                              ),
+                                              child: DecoratedBox(
+                                                decoration: BoxDecoration(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .primary,
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
+                                                child: const Padding(
+                                                  padding: EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 3,
+                                                  ),
+                                                  child: Text(
+                                                    'เพื่อน',
+                                                    style: TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            )
+                                          : const SizedBox.shrink(),
+                                      loading: () => const SizedBox.shrink(),
+                                      error: (_, _) => const SizedBox.shrink(),
+                                    ),
+                                ],
                               ),
                               Text(
                                 _timeAgo(post.createdAt),
@@ -441,67 +530,68 @@ class PostCard extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             if (post.content != null && post.content!.isNotEmpty)
-              HashtagText(post.content!),
+              HashtagText(
+                text: post.content!,
+                onTap: (hashtag) => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => HashtagSearchScreen(initialQuery: hashtag),
+                  ),
+                ),
+              ),
             // รูปในโพสต์ (ถ้ามี) — 1 รูปภาพใหญ่ / หลายรูปเป็นกริด แตะเพื่อดูเต็มจอ
             if (post.mediaUrls.isNotEmpty) ...[
               const SizedBox(height: 8),
-              PostImages(urls: post.mediaUrls),
+              if (post.type == 'video')
+                PostVideo(url: post.mediaUrls.first)
+              else
+                PostImages(urls: post.mediaUrls),
             ],
             const SizedBox(height: 12),
             Row(
               children: [
                 // แตะสั้นๆ = like/ยกเลิกแบบเร็ว, กดค้าง = เปิดแผงเลือก
                 // emoji ทั้ง 7 แบบ (เหมือน Facebook/Messenger)
-                InkWell(
+                // ปุ่มทั้ง 3 ใต้โพสต์: ห่อด้วย _ActionTap ซึ่งบังคับพื้นที่แตะอย่างน้อย 48x48
+                // (เดิมประมาณ 26dp เล็กเกินเกณฑ์ Material/WCAG) และใส่ป้ายให้ screen reader
+                _ActionTap(
+                  label: post.myReaction == null
+                      ? 'กดถูกใจ กดค้างเพื่อเลือกรีแอคชั่น'
+                      : 'คุณรีแอคชั่น ${kReactionEmojis[post.myReaction] ?? ''} แตะเพื่อยกเลิก กดค้างเพื่อเปลี่ยน',
                   onTap: () => _quickTapReaction(context, ref),
                   onLongPress: () => _showReactionPicker(context, ref),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 4,
-                    ),
-                    // ถ้ายังไม่เคยกด reaction ใดๆ ให้โชว์ไอคอนหัวใจ
-                    // โปร่งแทน ถ้ากดแล้วโชว์ emoji ของ type นั้นจริง
-                    child: post.myReaction == null
-                        ? Icon(
-                            Icons.favorite_border,
-                            size: 18,
-                            color: Theme.of(context).colorScheme.primary,
-                          )
-                        : Text(
+                  // ถ้ายังไม่เคยกด reaction ใดๆ ให้โชว์ไอคอนหัวใจ
+                  // โปร่งแทน ถ้ากดแล้วโชว์ emoji ของ type นั้นจริง
+                  child: post.myReaction == null
+                      ? Icon(
+                          Icons.favorite_border,
+                          size: 20,
+                          color: Theme.of(context).colorScheme.primary,
+                        )
+                      : ExcludeSemantics(
+                          child: Text(
                             kReactionEmojis[post.myReaction] ?? '👍',
-                            style: const TextStyle(fontSize: 16),
+                            style: const TextStyle(fontSize: 18),
                           ),
-                  ),
+                        ),
                 ),
-                // แยกตัวเลขออกมาเป็นปุ่มของตัวเอง: แตะที่ตัวเลข = ดูว่าใคร
-                // รีแอคชั่นอะไรบ้าง (ไม่ใช่การกด like) ถ้ายังไม่มีใครกดก็ไม่เปิด
-                InkWell(
+                _ActionTap(
+                  label: '${post.likeCount} รีแอคชั่น',
+                  hint: post.likeCount > 0 ? 'แตะเพื่อดูรายชื่อ' : null,
                   onTap: post.likeCount > 0
                       ? () => showReactionsSheet(context, post.id)
                       : null,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 4,
-                    ),
-                    child: Text('${post.likeCount}'),
-                  ),
+                  child: ExcludeSemantics(child: Text('${post.likeCount}')),
                 ),
-                const SizedBox(width: 12),
-                InkWell(
+                const SizedBox(width: 2),
+                _ActionTap(
+                  label: '${post.commentCount} ความคิดเห็น',
+                  hint: 'แตะเพื่อเปิดดูและแสดงความคิดเห็น',
                   onTap: () => _openComments(context, ref),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 4,
-                    ),
+                  child: ExcludeSemantics(
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.mode_comment_outlined, size: 18),
+                        const Icon(Icons.mode_comment_outlined, size: 20),
                         const SizedBox(width: 4),
                         Text('${post.commentCount}'),
                       ],
@@ -511,6 +601,54 @@ class PostCard extends ConsumerWidget {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// ปุ่มแตะเล็กๆ ใต้โพสต์ (รีแอค / จำนวน / คอมเมนต์) ที่ถูกต้องตาม accessibility:
+/// - พื้นที่แตะอย่างน้อย 48x48 dp (minWidth/minHeight) แม้เนื้อหาข้างในเล็ก
+/// - Semantics ให้ screen reader อ่านเป็น "ปุ่ม + ป้าย + คำใบ้" ชุดเดียว
+///   (excludeSemantics: ตัดข้อความ/ไอคอนข้างในไม่ให้อ่านซ้ำ)
+class _ActionTap extends StatelessWidget {
+  const _ActionTap({
+    required this.label,
+    required this.child,
+    required this.onTap,
+    this.onLongPress,
+    this.hint,
+  });
+
+  final String label;
+  final String? hint;
+  final Widget child;
+  final VoidCallback? onTap; // null = ปุ่มกดไม่ได้ (เช่น ยังไม่มีใครรีแอค)
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      hint: hint,
+      excludeSemantics: true,
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        borderRadius: BorderRadius.circular(8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
+          child: Center(
+            widthFactor: 1,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: child,
+            ),
+          ),
         ),
       ),
     );

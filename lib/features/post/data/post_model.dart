@@ -10,8 +10,8 @@ class Post {
   final String? authorAvatarUrl; // รูปโปรไฟล์ผู้โพสต์ (join มาพร้อมชื่อ)
   final String? groupId; // null = โพสต์อยู่ในฟีดหลัก ไม่ใช่ในกลุ่ม
   final String type; // 'text' หรือ 'image' ตาม post_type enum ใน schema
+  final String visibility; // 'public', 'friends' หรือ 'private'
   final String? content;
-  final List<String> tags;
   final List<String> mediaUrls;
   final int likeCount;
   final int commentCount;
@@ -28,8 +28,8 @@ class Post {
     required this.authorDisplayName,
     required this.groupId,
     required this.type,
+    required this.visibility,
     required this.content,
-    this.tags = const [],
     required this.mediaUrls,
     required this.likeCount,
     required this.commentCount,
@@ -48,8 +48,8 @@ class Post {
       authorAvatarUrl: authorAvatarUrl,
       groupId: groupId,
       type: type,
+      visibility: visibility,
       content: content,
-      tags: tags,
       mediaUrls: mediaUrls,
       likeCount: likeCount,
       commentCount: commentCount,
@@ -85,8 +85,8 @@ class Post {
       authorAvatarUrl: avatarUrl,
       groupId: json['group_id'] as String?,
       type: json['type'] as String? ?? 'text',
+      visibility: json['visibility'] as String? ?? 'public',
       content: json['content'] as String?,
-      tags: (json['tags'] as List?)?.map((e) => e.toString()).toList() ?? [],
       // media_urls เก็บเป็น text[] ใน Postgres ฝั่ง Dart จะได้มาเป็น List
       // dynamic เลยต้อง map แปลงแต่ละตัวให้เป็น String ชัดเจน
       mediaUrls:

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/auth_controller.dart';
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
 /// หน้าเข้าสู่ระบบ ตาม mockup_login.png / mockup_login_locked.png
@@ -90,7 +91,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(hintText: 'อีเมล'),
+                    decoration: const InputDecoration(labelText: 'อีเมล'),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
                         return 'กรุณากรอกอีเมล';
@@ -106,7 +107,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   TextFormField(
                     controller: _passwordController,
                     obscureText: true, // ซ่อนตัวอักษรรหัสผ่านเป็นจุดๆ
-                    decoration: const InputDecoration(hintText: 'รหัสผ่าน'),
+                    decoration: const InputDecoration(labelText: 'รหัสผ่าน'),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
                         return 'กรุณากรอกรหัสผ่าน';
@@ -137,10 +138,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: () {
-                        // TODO(week4+): ต่อหน้า "ลืมรหัสผ่าน" จริงทีหลัง
-                        // ยังไม่อยู่ในสโคป MVP ของ week 3
-                      },
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const ForgotPasswordScreen(),
+                        ),
+                      ),
                       child: const Text('ลืมรหัสผ่าน?'),
                     ),
                   ),

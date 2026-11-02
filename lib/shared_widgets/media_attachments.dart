@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Picked file plus a small image preview; video bytes are not loaded in memory.
+/// ไฟล์ที่ผู้ใช้เลือกพร้อมภาพตัวอย่างขนาดเล็ก โดยไม่โหลดข้อมูลวิดีโอทั้งหมดเข้าเมมโมรี
 class PickedMedia {
   const PickedMedia({
     required this.file,
@@ -17,7 +17,8 @@ class PickedMedia {
 
   static Future<PickedMedia> fromFile(XFile file) async {
     final extension = file.name.split('.').last.toLowerCase();
-    final isVideo = (file.mimeType ?? '').startsWith('video/') ||
+    final isVideo =
+        (file.mimeType ?? '').startsWith('video/') ||
         const {'mp4', 'mov', 'm4v', 'webm'}.contains(extension);
     final isGif = extension == 'gif' || (file.mimeType ?? '').contains('gif');
     final maxBytes = isVideo ? 50 * 1024 * 1024 : 5 * 1024 * 1024;
@@ -36,7 +37,7 @@ class PickedMedia {
   }
 }
 
-/// Opens the platform media picker and retains at most [remaining] files.
+/// เปิดตัวเลือกสื่อของระบบ และเก็บไฟล์ไว้ไม่เกินจำนวนที่ [remaining] กำหนด
 Future<List<PickedMedia>> pickMessageMedia({required int remaining}) async {
   if (remaining <= 0) return [];
   final files = await ImagePicker().pickMultipleMedia();
@@ -47,7 +48,7 @@ Future<List<PickedMedia>> pickMessageMedia({required int remaining}) async {
   return picked;
 }
 
-/// Horizontal previews shown above chat/comment composers before sending.
+/// แสดงตัวอย่างไฟล์แนบในแนวนอนเหนือช่องเขียนแชทหรือคอมเมนต์ก่อนส่ง
 class PendingMediaStrip extends StatelessWidget {
   const PendingMediaStrip({
     super.key,
@@ -84,7 +85,10 @@ class PendingMediaStrip extends StatelessWidget {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.play_circle, color: Colors.white),
+                              const Icon(
+                                Icons.play_circle,
+                                color: Colors.white,
+                              ),
                               Text(
                                 item.file.name,
                                 maxLines: 1,
@@ -97,10 +101,7 @@ class PendingMediaStrip extends StatelessWidget {
                             ],
                           ),
                         )
-                      : Image.memory(
-                          item.previewBytes!,
-                          fit: BoxFit.cover,
-                        ),
+                      : Image.memory(item.previewBytes!, fit: BoxFit.cover),
                 ),
               ),
               Positioned(

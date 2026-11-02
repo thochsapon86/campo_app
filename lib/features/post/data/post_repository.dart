@@ -11,30 +11,6 @@ import 'reaction_model.dart';
 class PostRepository {
   final SupabaseClient _client = Supabase.instance.client;
 
-  /// ดึงแท็กจากข้อความ เช่น #CampusLife; จัดเก็บเป็นตัวพิมพ์เล็กและไม่ซ้ำ
-  static List<String> extractTags(String content) {
-    final matches = RegExp(r'(?<![\wก-๙])#([\p{L}\p{N}_]+)', unicode: true)
-        .allMatches(content);
-    return matches.map((m) => m.group(1)!.toLowerCase()).toSet().toList();
-  }
-
-  /// ค้นหาโพสต์ด้วยแท็กแบบตรงคำ
-  Future<List<Post>> searchPostsByTag(String query) async {
-    final tag = query.trim().replaceFirst(RegExp(r'^#'), '').toLowerCase();
-    if (tag.isEmpty) return [];
-    final response = await _client
-        .from('posts')
-        .select('*, profiles!posts_author_id_fkey(display_name, avatar_url)')
-        .contains('tags', [tag])
-        .order('created_at', ascending: false)
-        .limit(50);
-    final posts = (response as List)
-        .map((row) => Post.fromJson(row as Map<String, dynamic>))
-        .toList();
-    final mine = await _fetchMyReactions(posts.map((p) => p.id).toList());
-    return posts.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
-  }
-
   /// ดึงโพสต์ของ "ฟีดหลัก" เท่านั้น (group_id เป็น null แปลว่าไม่ได้อยู่ใน
   /// กลุ่มวิชาไหน) เรียงจากใหม่ไปเก่าตาม created_at
   ///
@@ -64,7 +40,43 @@ class PostRepository {
     final myReactions = await _fetchMyReactions(
       posts.map((p) => p.id).toList(),
     );
-    return posts.map((p) => p.copyWith(myReaction: myReactions[p.id])).toList();
+    final visible = await _filterVisiblePosts(posts);
+    return visible
+        .map((p) => p.copyWith(myReaction: myReactions[p.id]))
+        .toList();
+  }
+
+  /// กรองโพสต์ตามระดับการมองเห็นของเจ้าของโพสต์และรายการที่ติดตาม
+  Future<List<Post>> _filterVisiblePosts(List<Post> posts) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      return posts.where((post) => post.visibility == 'public').toList();
+    }
+
+    final sentFriendRows = await _client
+        .from('friend_requests')
+        .select('recipient_id')
+        .eq('requester_id', userId)
+        .eq('status', 'accepted');
+    final receivedFriendRows = await _client
+        .from('friend_requests')
+        .select('requester_id')
+        .eq('recipient_id', userId)
+        .eq('status', 'accepted');
+    final friendIds = <String>{
+      userId,
+      for (final row in sentFriendRows as List) row['recipient_id'] as String,
+      for (final row in receivedFriendRows as List)
+        row['requester_id'] as String,
+    };
+
+    return posts.where((post) {
+      if (post.visibility == 'private') return post.authorId == userId;
+      if (post.visibility == 'friends') {
+        return friendIds.contains(post.authorId);
+      }
+      return true;
+    }).toList();
   }
 
   /// ดึง reaction ของ user ปัจจุบันสำหรับแต่ละโพสต์ใน postIds ที่ส่งเข้ามา
@@ -100,7 +112,8 @@ class PostRepository {
         .map((row) => Post.fromJson(row as Map<String, dynamic>))
         .toList();
     final mine = await _fetchMyReactions(posts.map((p) => p.id).toList());
-    return posts.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
+    final visible = await _filterVisiblePosts(posts);
+    return visible.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
   }
 
   /// ดึงโพสต์ทั้งหมดในกลุ่มหนึ่ง (ใหม่สุดก่อน) พร้อมสถานะ reaction ของเรา
@@ -117,7 +130,26 @@ class PostRepository {
         .map((row) => Post.fromJson(row as Map<String, dynamic>))
         .toList();
     final mine = await _fetchMyReactions(posts.map((p) => p.id).toList());
-    return posts.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
+    final visible = await _filterVisiblePosts(posts);
+    return visible.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
+  }
+
+  Future<List<Post>> searchPostsByHashtag(String query) async {
+    final tag = query.trim().replaceFirst(RegExp(r'^#'), '');
+    if (tag.isEmpty) return [];
+
+    final response = await _client
+        .from('posts')
+        .select('*, profiles!posts_author_id_fkey(display_name, avatar_url)')
+        .ilike('content', '%#$tag%')
+        .order('created_at', ascending: false)
+        .limit(50);
+    final posts = (response as List)
+        .map((row) => Post.fromJson(row as Map<String, dynamic>))
+        .toList();
+    final mine = await _fetchMyReactions(posts.map((p) => p.id).toList());
+    final visible = await _filterVisiblePosts(posts);
+    return visible.map((p) => p.copyWith(myReaction: mine[p.id])).toList();
   }
 
   /// ดึงโพสต์เดียวตาม id (ใช้ในหน้ารายละเอียดโพสต์ที่เปิดจากแจ้งเตือน)
@@ -131,6 +163,8 @@ class PostRepository {
     if (row == null) return null;
 
     final post = Post.fromJson(row);
+    final visible = await _filterVisiblePosts([post]);
+    if (visible.isEmpty) return null;
     // ดึง reaction ของเราบนโพสต์นี้ด้วย ปุ่มจะได้โชว์สถานะถูกต้อง
     final mine = await _fetchMyReactions([post.id]);
     return post.copyWith(myReaction: mine[post.id]);
@@ -207,12 +241,13 @@ class PostRepository {
   Future<void> updatePost({
     required String postId,
     required String content,
+    required String visibility,
   }) async {
     await _client
         .from('posts')
         .update({
           'content': content,
-          'tags': extractTags(content),
+          'visibility': visibility,
           // is_edited ใช้โชว์ป้าย "แก้ไขแล้ว" บนโพสต์ได้ในอนาคต
           'is_edited': true,
           'updated_at': DateTime.now().toIso8601String(),
@@ -236,6 +271,8 @@ class PostRepository {
     required String content,
     List<String> imageUrls = const [],
     String? groupId,
+    String type = 'image',
+    String visibility = 'public',
   }) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
@@ -243,12 +280,12 @@ class PostRepository {
     }
     await _client.from('posts').insert({
       'author_id': userId,
-      'type': imageUrls.isEmpty ? 'text' : 'image',
+      'type': imageUrls.isEmpty ? 'text' : type,
       // โพสต์รูปล้วนอาจไม่มีข้อความ เก็บเป็น null แทนสตริงว่าง
       'content': content.isEmpty ? null : content,
-      'tags': extractTags(content),
       'media_urls': imageUrls,
       'group_id': groupId, // null = ฟีดหลัก
+      'visibility': visibility,
     });
   }
 
@@ -267,7 +304,6 @@ class PostRepository {
       'author_id': userId,
       'type': 'text',
       'content': content,
-      'tags': extractTags(content),
       // ไม่ใส่ group_id เลย -> เป็น null โดย default -> ไปอยู่ฟีดหลัก
       // ตามที่ schema ออกแบบไว้ (group_id null = โพสต์นอกกลุ่ม)
     });

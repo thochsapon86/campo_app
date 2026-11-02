@@ -110,9 +110,8 @@ class _GiphyPickerSheetState extends State<GiphyPickerSheet> {
                             child: Image.network(
                               gif.previewUrl,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Icon(
-                                Icons.broken_image_outlined,
-                              ),
+                              errorBuilder: (_, __, ___) =>
+                                  const Icon(Icons.broken_image_outlined),
                             ),
                           ),
                         );

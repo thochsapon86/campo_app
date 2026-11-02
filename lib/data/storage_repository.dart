@@ -33,6 +33,10 @@ class StorageRepository {
   Future<String> uploadPostImage(XFile file) =>
       _upload(_postBucket, file, maxBytes: maxBytes);
 
+  /// อัปโหลดวิดีโอสั้นในโพสต์ -> คืน public URL
+  Future<String> uploadPostVideo(XFile file) =>
+      _upload(_postBucket, file, maxBytes: maxVideoBytes);
+
   /// อัปโหลดรูปหรือวิดีโอแนบในแชท/คอมเมนต์; วิดีโอรองรับขนาดได้สูงสุด 50 MB
   Future<String> uploadMessageMedia(XFile file, {required String kind}) =>
       _upload(
@@ -92,7 +96,15 @@ class StorageRepository {
     if (dot != -1 && dot < name.length - 1) {
       final ext = name.substring(dot + 1);
       if (const [
-        'jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'mov', 'm4v', 'webm',
+        'jpg',
+        'jpeg',
+        'png',
+        'webp',
+        'gif',
+        'mp4',
+        'mov',
+        'm4v',
+        'webm',
       ].contains(ext)) {
         return ext == 'jpeg' ? 'jpg' : ext;
       }

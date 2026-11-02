@@ -4,7 +4,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/theme_mode_provider.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../auth/presentation/change_email_screen.dart';
 
+/// หน้าตั้งค่าของแอป เช่น การเลือกธีม อีเมลที่ใช้ล็อกอิน และการออกจากระบบ
+///
+/// หน้านี้ทำหน้าที่แสดงเมนูและนำทางไปยังหน้าที่เกี่ยวข้องเท่านั้น
+/// การแก้ไขข้อมูล Auth จะส่งต่อให้ [AuthRepository] จึงไม่ใส่รายละเอียด
+/// การเรียก Supabase ไว้ปะปนกับโค้ด UI
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -26,8 +32,29 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: Text(isDark ? 'กำลังใช้ธีมมืด' : 'กำลังใช้ธีมสว่าง'),
             value: isDark,
             onChanged: (value) {
-              ref.read(themeModeProvider.notifier).state =
-                  value ? ThemeMode.dark : ThemeMode.light;
+              ref.read(themeModeProvider.notifier).state = value
+                  ? ThemeMode.dark
+                  : ThemeMode.light;
+            },
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.email_outlined),
+            title: const Text('เปลี่ยนอีเมล'),
+            subtitle: Text(
+              ref.read(authRepositoryProvider).currentUser?.email ??
+                  'ยังไม่มีอีเมล',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            onTap: () {
+              final email = ref.read(authRepositoryProvider).currentUser?.email;
+              if (email == null || email.isEmpty) return;
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ChangeEmailScreen(currentEmail: email),
+                ),
+              );
             },
           ),
           const Divider(height: 1),
@@ -37,6 +64,9 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () async {
               try {
                 await ref.read(authRepositoryProvider).signOut();
+                if (context.mounted) {
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                }
               } on AuthException catch (error) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(

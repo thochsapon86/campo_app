@@ -38,6 +38,32 @@ class CommentsSheet extends ConsumerStatefulWidget {
 }
 
 class _CommentsSheetState extends ConsumerState<CommentsSheet> {
+  static const _commonEmojis = [
+    '😀',
+    '😂',
+    '😍',
+    '🥰',
+    '😎',
+    '😭',
+    '😡',
+    '👍',
+    '👎',
+    '👏',
+    '🙏',
+    '🔥',
+    '❤️',
+    '🎉',
+    '✨',
+    '💯',
+    '🤣',
+    '😊',
+    '🤔',
+    '😮',
+    '😢',
+    '😴',
+    '🤗',
+    '🙌',
+  ];
   final _controller = TextEditingController();
   final _inputFocusNode = FocusNode();
   final List<PickedMedia> _pendingMedia = [];
@@ -145,14 +171,52 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('เลือกรูป/วิดีโอไม่สำเร็จ: ${friendlyError(e)}')),
+        SnackBar(
+          content: Text('เลือกรูป/วิดีโอไม่สำเร็จ: ${friendlyError(e)}'),
+        ),
       );
     }
   }
 
-  /// โฟกัสช่องพิมพ์เพื่อเปิดคีย์บอร์ดของเครื่อง แล้วเลือกหน้าอิโมจิ
-  /// จากคีย์บอร์ดที่ติดตั้งอยู่
-  void _openKeyboard() => _inputFocusNode.requestFocus();
+  /// เปิดตัวเลือก emoji ในแอป เพื่อให้ใช้งานได้สม่ำเสมอบน Android จริง
+  Future<void> _openEmojiPicker() async {
+    final emoji = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: GridView.builder(
+          padding: const EdgeInsets.all(16),
+          shrinkWrap: true,
+          itemCount: _commonEmojis.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 6,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+          ),
+          itemBuilder: (context, index) => InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => Navigator.of(context).pop(_commonEmojis[index]),
+            child: Center(
+              child: Text(
+                _commonEmojis[index],
+                style: const TextStyle(fontSize: 28),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted || emoji == null) return;
+    final selection = _controller.selection;
+    final start = selection.start < 0
+        ? _controller.text.length
+        : selection.start;
+    final end = selection.end < 0 ? start : selection.end;
+    _controller.value = _controller.value.copyWith(
+      text: _controller.text.replaceRange(start, end, emoji),
+      selection: TextSelection.collapsed(offset: start + emoji.length),
+    );
+    _inputFocusNode.requestFocus();
+  }
 
   /// เปิด dialog แก้ไขคอมเมนต์ มี TextField เติมข้อความเดิมไว้ให้แล้ว
   /// (รูปแบบเดียวกับ _editPost ใน feed_screen.dart)
@@ -387,7 +451,9 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                                     if (comment.parsedContent.text.isNotEmpty)
                                       Text(comment.parsedContent.text),
                                     for (final attachment
-                                        in comment.parsedContent.attachments) ...[
+                                        in comment
+                                            .parsedContent
+                                            .attachments) ...[
                                       const SizedBox(height: 4),
                                       RemoteMediaView(attachment: attachment),
                                       if (attachment.kind == 'gif')
@@ -444,43 +510,57 @@ class _CommentsSheetState extends ConsumerState<CommentsSheet> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (_pendingMedia.isNotEmpty) ...[
-                      PendingMediaStrip(
-                        media: _pendingMedia,
-                        onRemove: (index) =>
-                            setState(() => _pendingMedia.removeAt(index)),
-                        enabled: !_isSending,
-                      ),
-                      const SizedBox(height: 8),
-                    ],
+                    PendingMediaStrip(
+                      media: _pendingMedia,
+                      enabled: !_isSending,
+                      onRemove: (index) =>
+                          setState(() => _pendingMedia.removeAt(index)),
+                    ),
                     Row(
                       children: [
                         IconButton(
-                          tooltip: 'เปิดคีย์บอร์ดสำหรับพิมพ์อิโมจิ',
-                          onPressed: _isSending ? null : _openKeyboard,
+                          tooltip: 'ใช้อิโมจิ',
+                          onPressed: _isSending ? null : _openEmojiPicker,
                           icon: const Icon(Icons.emoji_emotions_outlined),
                         ),
-                        TextButton(
+                        IconButton(
+                          tooltip: 'เลือก GIF จาก GIPHY',
                           onPressed: _isSending ? null : _pickGif,
-                          child: const Text('GIF'),
+                          icon: const Icon(Icons.gif_box_outlined),
                         ),
                         IconButton(
-                          tooltip: 'แนบรูปหรือวิดีโอ',
+                          tooltip: 'แนบรูปหรือวิดีโอสั้น',
                           onPressed: _isSending || _pendingMedia.length >= 4
                               ? null
                               : _pickMedia,
                           icon: const Icon(Icons.attach_file),
                         ),
                         Expanded(
-                          child: TextField(
-                            controller: _controller,
-                            focusNode: _inputFocusNode,
-                            decoration: const InputDecoration(
-                              hintText: 'แสดงความคิดเห็น...',
-                              border: InputBorder.none,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 112),
+                            child: TextField(
+                              controller: _controller,
+                              focusNode: _inputFocusNode,
+                              minLines: 1,
+                              maxLines: 4,
+                              decoration: const InputDecoration(
+                                hintText: 'แสดงความคิดเห็น...',
+                                filled: true,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(20),
+                                  ),
+                                  borderSide: BorderSide.none,
+                                ),
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                              ),
+                              // กด enter ที่คีย์บอร์ดก็ส่ง comment ได้เลย ไม่ต้อง
+                              // กดปุ่มส่งเสมอไป สะดวกกว่าตอนพิมพ์ด้วยคีย์บอร์ดจริง
+                              onSubmitted: (_) => _isSending ? null : _send(),
                             ),
-                            // กด enter ที่คีย์บอร์ดก็ส่ง comment ได้เลย
-                            onSubmitted: (_) => _isSending ? null : _send(),
                           ),
                         ),
                         IconButton(

@@ -66,6 +66,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: _tabs),
       floatingActionButton: FloatingActionButton(
+        tooltip: 'สร้างโพสต์',
         onPressed: _openCreatePost,
         child: const Icon(Icons.add),
       ),
@@ -150,6 +151,19 @@ class _NavBarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = selected ? selectedColor : mutedColor;
+    // Semantics: screen reader อ่านเป็น "แจ้งเตือน มี 3 รายการใหม่ ปุ่ม เลือกอยู่"
+    // (ป้ายตัวเลขเฉยๆ จะไม่ถูกอ่าน และแท็บที่เลือกอยู่ต้องบอกด้วยว่า selected)
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: badgeCount > 0 ? '$label มี $badgeCount รายการใหม่' : label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: _tapBody(color),
+    );
+  }
+
+  Widget _tapBody(Color color) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -165,7 +179,12 @@ class _NavBarItem extends StatelessWidget {
               child: Icon(icon, color: color, size: 24),
             ),
             const SizedBox(height: 2),
-            Text(label, style: TextStyle(color: color, fontSize: 11)),
+            // แถบล่างความสูงคงที่: จำกัดการขยายตัวอักษรของป้ายแท็บไม่เกิน 1.3 เท่า
+            // กัน overflow เมื่อผู้ใช้ตั้งขนาดตัวอักษรระบบใหญ่ๆ (เนื้อหาหน้าอื่นขยายได้เต็มที่)
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: Text(label, style: TextStyle(color: color, fontSize: 11)),
+            ),
           ],
         ),
       ),

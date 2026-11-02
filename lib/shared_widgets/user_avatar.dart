@@ -19,16 +19,22 @@ class UserAvatar extends StatelessWidget {
     final primary = Theme.of(context).colorScheme.primary;
     final hasUrl = url != null && url!.isNotEmpty;
 
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: primary.withOpacity(0.15),
-      // foregroundImage วาดทับ child — ถ้าโหลดรูปไม่ได้จะไม่วาด
-      // ตัวอักษร fallback ด้านล่างจึงโผล่ขึ้นมาเอง
-      foregroundImage: hasUrl ? NetworkImage(url!) : null,
-      onForegroundImageError: hasUrl ? (_, __) {} : null,
-      child: Text(
-        name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-        style: TextStyle(fontSize: radius * 0.8, color: primary),
+    // Semantics: อ่านว่า "รูปโปรไฟล์ของ <ชื่อ>" แทนที่จะอ่านตัวอักษรแรกที่เป็น fallback
+    return Semantics(
+      image: true,
+      label: name.isEmpty ? 'รูปโปรไฟล์' : 'รูปโปรไฟล์ของ $name',
+      excludeSemantics: true,
+      child: CircleAvatar(
+        radius: radius,
+        backgroundColor: primary.withOpacity(0.15),
+        // foregroundImage วาดทับ child — ถ้าโหลดรูปไม่ได้จะไม่วาด
+        // ตัวอักษร fallback ด้านล่างจึงโผล่ขึ้นมาเอง
+        foregroundImage: hasUrl ? NetworkImage(url!) : null,
+        onForegroundImageError: hasUrl ? (_, __) {} : null,
+        child: Text(
+          name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+          style: TextStyle(fontSize: radius * 0.8, color: primary),
+        ),
       ),
     );
   }

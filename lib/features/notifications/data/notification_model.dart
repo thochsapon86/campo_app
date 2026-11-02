@@ -3,7 +3,7 @@
 /// แจ้งเตือน 1 รายการ (แถวของตาราง notifications + ชื่อผู้กระทำที่ join มา)
 class AppNotification {
   final String id;
-  final String type; // 'reaction' | 'comment' | 'follow'
+  final String type; // 'reaction' | 'comment' | 'follow' | 'friend_request'
   final String? actorName;
   final String? refId; // post id ที่เกี่ยวข้อง (follow = null)
   final String? commentId; // เฉพาะแจ้งเตือนชนิด comment: คอมเมนต์ที่เกิดขึ้น
@@ -48,6 +48,8 @@ class AppNotification {
         return '$who แสดงความคิดเห็นในโพสต์ของคุณ';
       case 'follow':
         return '$who เริ่มติดตามคุณ';
+      case 'friend_request':
+        return '$who ส่งคำขอเป็นเพื่อนให้คุณ';
       default:
         return '$who มีกิจกรรมใหม่';
     }
