@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/error_message.dart';
 import '../../../shared_widgets/user_avatar.dart';
+import '../../../shared_widgets/hashtag_text.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../profile/data/profile_model.dart';
 import '../../profile/presentation/profile_screen.dart';
@@ -124,11 +125,9 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                   final post = _postResults[i - _results.length];
                   return ListTile(
                     leading: const CircleAvatar(child: Icon(Icons.tag)),
-                    title: Text(
-                      post.content?.isNotEmpty == true
-                          ? post.content!
-                          : 'โพสต์รูปภาพ',
-                    ),
+                    title: post.content?.isNotEmpty == true
+                        ? HashtagText(post.content!)
+                        : const Text('โพสต์รูปภาพ'),
                     subtitle: Text(
                       '${post.authorDisplayName ?? 'ผู้ใช้'} · ${post.tags.map((tag) => '#$tag').join(' ')}',
                     ),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/error_message.dart';
+import '../../../shared_widgets/hashtag_text.dart';
 import '../../../shared_widgets/post_images.dart';
 import '../../../shared_widgets/user_avatar.dart';
 import '../../chat/application/chat_providers.dart';
@@ -440,7 +441,7 @@ class PostCard extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             if (post.content != null && post.content!.isNotEmpty)
-              Text(post.content!),
+              HashtagText(post.content!),
             // รูปในโพสต์ (ถ้ามี) — 1 รูปภาพใหญ่ / หลายรูปเป็นกริด แตะเพื่อดูเต็มจอ
             if (post.mediaUrls.isNotEmpty) ...[
               const SizedBox(height: 8),
